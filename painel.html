@@ -558,8 +558,17 @@ async function syPull(first){if(!sb||!SY.ready&&!first)return false;let ch=false
   if(nd.length){const{data,error}=await sb.from('docs').select('chave,dados,atualizado_em').in('chave',nd);if(error)throw error;
    data.forEach(r=>{const rj=JSON.stringify(r.dados);SY.dt[r.chave]=r.atualizado_em;if(SY.dh[r.chave]===rj)return;if(SY.dh[r.chave]!==undefined&&JSON.stringify(S[r.chave])!==SY.dh[r.chave])return;S[r.chave]=r.dados;SY.dh[r.chave]=rj;ch=true})}}catch(e){return false}
  if(ch){rebuildLJ()}return ch}
+async function syEnvios(){if(!sb||!SY.ready||USER.c)return false;let ch=false;
+ try{const{data,error}=await sb.from('itens').select('id').eq('colecao','envios');if(error||!data)return false;
+  for(const r of data){const{data:g,error:e2}=await sb.from('itens').delete().eq('colecao','envios').eq('id',r.id).select('id,dados,cliente,dupla');if(e2||!g||!g.length)continue;recebeEnvio(g[0]);ch=true}}catch(e){return false}
+ return ch}
+function recebeEnvio(g){const d=g.dados||{},loja=g.cliente||'',id=Math.max(0,...S.prods.map(p=>p.id))+1,dp=g.dupla||(LJ.find(x=>x.n===loja)||{}).d;
+ const med=Object.entries(d.med||{}).map(([t,o])=>t+': '+Object.entries(o).map(([c,v])=>c+' '+v).join(', ')).join(' | ');
+ const cu=((+d.custo||0)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const p={id,loja,nome:String(d.nome||'Produto da cliente'),resp:null,criado:Date.now(),card:null,envio:g.id,pre:{cat:d.cat||'',custo:cu,cores:(d.cores||[]).join(', '),tams:(d.tams||[]).join(', '),obs:((d.obs?d.obs+'\n':'')+(med?'Medidas (cm) — '+med:'')).trim()},fases:{uni:{st:'and',a:[slot(),slot()]},kit:{st:'and',itens:[]},combo:{st:'and',itens:[]}}};
+ const a=EQP.find(m=>!m.g&&!m.vaga&&m.d===dp);p.resp=a?a.n:null;S.prods.push(p);const c=novaCard(p);if(c)c.prazo=mais(3);save()}
 async function initSync(){if(!sb)return;SY.ready=false;SY.h={};SY.dh={};SY.t={};SY.dt={};['an','onb','prods','reu','nt'].forEach(c=>{S[c]=[]});
- const ch=await syPull(true);SY.ready=true;rebuildLJ();syncSoon();clearInterval(SY.poll);SY.poll=setInterval(async()=>{if(!S.logado||document.hidden)return;if(await syPull()){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}},12000)}
+ const ch=await syPull(true);SY.ready=true;await syEnvios();rebuildLJ();syncSoon();clearInterval(SY.poll);SY.poll=setInterval(async()=>{if(!S.logado||document.hidden)return;const ev=await syEnvios();if(await syPull()||ev){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}},12000)}
 function sair(){if(sb){clearInterval(SY.poll);SY.ready=false;sb.auth.signOut()}S.logado=false;S.mob=false;S.perfil=P0;save();render()}
 function setUser(p){USER=PERFS[p]||PERFS[P0];DU=USER.d;S.perfil=PERFS[p]?p:P0}
 const EQ=DEMO?[['Rafael Lima','Dupla 1'],['Camila Torres','Dupla 2'],['Mariana Costa','Dupla 1'],['Paulo Dias','Dupla 2']]:[['Nando','Dupla 1']];

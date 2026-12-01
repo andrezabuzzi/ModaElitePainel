@@ -202,7 +202,9 @@ async function carregaCliente(user){const{data:p}=await sb.from('perfis').select
  const{data:e}=await sb.from('cliente_estado').select('dados').eq('user_id',user.id).maybeSingle();if(e&&e.dados)Object.assign(S,e.dados);
  await carregaTime();return true}
 async function carregaTime(){if(!sb||!uidC)return false;const[a,r]=await Promise.all([sb.rpc('meus_anuncios'),sb.rpc('minhas_reunioes')]);if(a.error||r.error)return false;
- const j=JSON.stringify([a.data,r.data]);if(j===JSON.stringify([TA,TR]))return false;TA=a.data||[];TR=r.data||[];return true}
+ const j=JSON.stringify([a.data,r.data]);const ch=j!==JSON.stringify([TA,TR]);TA=a.data||[];TR=r.data||[];
+ const mp={'Em preparo':'preparo','Em revisão':'revisao','Publicado':'publicado'};let sv=false;
+ S.produtos.forEach(p=>{const t=TA.find(x=>(x.nome||'').trim().toLowerCase()===p.nome.trim().toLowerCase());if(t){const st=mp[STT[t.coluna]||'Em preparo'];if(p.status!==st){p.status=st;sv=true}}});if(sv)save();return ch||sv}
 const STT={pre:'Em preparo',img:'Em preparo',prep:'Em preparo',subir:'Em preparo',rev:'Em revisão',acomp:'Publicado',fim:'Publicado'};
 function sairC(){if(sb)sb.auth.signOut();uidC=null;TA=[];TR=[];S.logado=false;S.produtos=[];S.pend=[];S.nome='';S.loja='';S.foto='';save();render()}
 
@@ -234,7 +236,7 @@ async function entrar(){const e=$('#em').value.trim(),s=$('#se').value;const er=
  if(s.length<6){er.textContent='A senha precisa ter pelo menos 6 caracteres.';return}
  S.logado=true;S.email=e;const n=e.split('@')[0].replace(/[._-]+/g,' ');S.nome=S.nome||n.replace(/\b\w/g,c=>c.toUpperCase());S.tela='inicio';save();render()}
 
-function vInicio(){const n=S.produtos.length+(DEMO?0:TA.length),pub=S.produtos.filter(p=>p.status==='publicado').length+(DEMO?0:TA.filter(a=>STT[a.coluna]==='Publicado').length),and=n-pub,np=npT(),r=proxima(),pc=n?pub/n:0;
+function vInicio(){const mineN=new Set(S.produtos.map(p=>p.nome.trim().toLowerCase())),TAx=DEMO?[]:TA.filter(a=>!mineN.has((a.nome||'').trim().toLowerCase())),n=S.produtos.length+TAx.length,pub=S.produtos.filter(p=>p.status==='publicado').length+TAx.filter(a=>STT[a.coluna]==='Publicado').length,and=n-pub,np=npT(),r=proxima(),pc=n?pub/n:0;
  return `${topbar()}<h1>Olá, ${esc(S.nome.split(' ')[0])}</h1><p class="mu">${esc(S.loja)}</p>
  <div class="gc hero"><div class="rw">${ringC(pc)}<div class="rc">${Math.round(pc*100)}%</div></div><div><span class="mu sm">Seus produtos</span><div class="big">${pub} de ${n}</div><span class="mu sm">publicados · ${and} em andamento</span></div></div>
  <div class="g2"><button class="tile ${np?'hot':''}" onclick="go('pendencias')"><span class="gk ${np?'go':''}">${ic('bell')}</span><span><b>${np?np+(np>1?' pedidos':' pedido'):'Tudo em dia'}</b><span class="mu sm">${np?'Toque para responder':'Sem pedidos do time'}</span></span></button>
@@ -258,7 +260,7 @@ function trilhaP(p){const t=p.trilha,box=(f,n,desc,body)=>`<div class="fx"><div 
 function ringC(p,sz,sw){sz=sz||104;sw=sw||11;const r=(sz-sw)/2,c=2*Math.PI*r,o=c*(1-Math.min(1,p));return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--sf2)" stroke-width="${sw}"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--go)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${o}"/></svg>`}
 function segP(p){return ['uni','kit','combo'].map(f=>{const[a,b]=faseN(p,f);return `<span class="pgs ${b&&a===b?'ok':''}"><i style="width:${b?Math.round(a/b*100):0}%"></i><em>${FN[f]}</em></span>`}).join('')}
 function rowP(p){return `<button class="row" style="display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px" onclick="go('produto',${p.id})">${thumb(p)}<span class="grow"><b>${esc(p.nome)}</b><span class="mu sm">${esc(p.cat)} · ${ptd(p.custo/100)}</span></span>${tag(p.status)}<span class="pseg">${segP(p)}</span></button>`}
-function noTime(){if(DEMO||!TA.length)return '';return `<h2 style="margin:22px 0 8px">Em produção no time</h2>${TA.map(a=>{const l=STT[a.coluna]||'Em preparo';return `<div class="row" style="cursor:default"><span class="grow"><b>${esc(a.nome||'Anúncio')}</b></span><span class="tag ${l==='Publicado'?'p':l==='Em revisão'?'r':''}">${l}</span></div>`}).join('')}`}
+function noTime(){const mine=new Set(S.produtos.map(p=>p.nome.trim().toLowerCase())),L=TA.filter(a=>!mine.has((a.nome||'').trim().toLowerCase()));if(DEMO||!L.length)return '';return `<h2 style="margin:22px 0 8px">Em produção no time</h2>${L.map(a=>{const l=STT[a.coluna]||'Em preparo';return `<div class="row" style="cursor:default"><span class="grow"><b>${esc(a.nome||'Anúncio')}</b></span><span class="tag ${l==='Publicado'?'p':l==='Em revisão'?'r':''}">${l}</span></div>`}).join('')}`}
 function vProdutos(){return `${topbar()}<h1>Meus produtos</h1><p class="mu">${S.produtos.length} produtos cadastrados</p><div style="margin-top:10px">${S.produtos.length?S.produtos.slice().reverse().map(rowP).join(''):`<div class="empty"><img src="${ICON}" alt=""><h2>Cadastre o primeiro produto</h2><p class="mu">Fotos, custo, medidas, cores e tamanhos em poucos minutos.</p></div>`}</div>${noTime()}${nav()}`}
 function vProduto(){const p=S.produtos.find(x=>x.id===S.sel);if(!p){go('produtos');return ''}
  const idx=ST.findIndex(x=>x[0]===p.status);const cols=CAT[p.cat]||[];
@@ -308,13 +310,14 @@ function outraCor(){const v=$('#oc').value.trim();if(v.length>1&&!S.rasc.cores.i
 function med(t,c,v){(S.rasc.med[t]=S.rasc.med[t]||{})[c]=v.replace(',','.')}
 function addFotos(){const fp=$('#fp');fp.multiple=true;fp.onchange=async()=>{for(const f of fp.files){if(S.rasc.fotos.length<9)S.rasc.fotos.push(await redu(f,640))}fp.value='';render()};fp.click()}
 function rmFoto(k){S.rasc.fotos.splice(k,1);render()}
-function avanca(){const d=S.rasc,i=S.passo,e=$('#ne');let m='';
+async function avanca(){const d=S.rasc,i=S.passo,e=$('#ne');let m='';
  if(i===0&&d.fotos.length<3)m=`Adicione pelo menos 3 fotos (faltam ${3-d.fotos.length}).`;
  if(i===1){if(d.nome.trim().length<3)m='Dê um nome ao produto.';else if(!d.cat)m='Escolha a categoria.';else if(!d.custo)m='Informe o preço de custo.'}
  if(i===2){if(!d.cores.length)m='Escolha pelo menos uma cor.';else if(!d.tams.length)m='Escolha pelo menos um tamanho.'}
  if(i===3){const cols=CAT[d.cat];const vazio=d.tams.some(t=>cols.some(c=>!((d.med[t]||{})[c]||'').toString().trim()));if(vazio)m='Preencha todas as medidas da tabela.'}
  if(m){e.textContent=m;return}
  if(i<4){S.passo++;render();window.scrollTo(0,0);return}
+ if(!DEMO){e.textContent='Enviando…';const{error}=await sb.rpc('enviar_produto',{p_dados:{nome:d.nome.trim(),cat:d.cat,custo:d.custo,cores:d.cores,tams:TAM.filter(t=>d.tams.includes(t)),med:d.med,obs:d.obs||''}});if(error){e.textContent='Não foi possível enviar. Tente de novo.';return}}
  const id=Math.max(0,...S.produtos.map(p=>p.id))+1;const dt=new Date();
  S.produtos.push({id,nome:d.nome.trim(),cat:d.cat,custo:d.custo,cores:d.cores,tams:TAM.filter(t=>d.tams.includes(t)),med:d.med,fotos:d.fotos,status:'enviado',trilha:{uni:{st:'and',a:['enviado','enviado']},kit:[],combo:[]},data:String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0')});
  S.rasc=null;go('produto',id);toast('Produto enviado ao time')}
