@@ -30,7 +30,7 @@ aside{height:100dvh;border-right:1px solid var(--bd);padding:22px 14px;display:f
 .av.s{width:26px;height:26px;font-size:12px}
 .av.s.vz{border-style:dashed;background:none}
 main{padding:26px 32px 40px;overflow:auto;min-width:0;display:flex;flex-direction:column}
-main.kb{padding-bottom:0;overflow:hidden}
+main.kb{padding-bottom:0;overflow-y:auto;overflow-x:hidden}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg.i.s{width:15px;height:15px}
 h1{font-family:'Fraunces',serif;font-weight:500;font-size:32px;line-height:1.2}
@@ -477,6 +477,12 @@ html[data-perfil=g] #app.top,#app.top{grid-template-columns:minmax(0,1fr);grid-t
 .rrow>*,.rhero>*,.rstrip>*,.mdia>*,.hero>*,.dg>*,.dshs>*,.dhz>*,.cart2>*,.cartb>*,.crm2>*,.eg>*,.afd>*{min-width:0}.gcard{min-width:0;max-width:100%}
 .afd{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 @media(max-width:900px){.gcl{grid-template-columns:44px minmax(0,1fr)}.gcl>*:nth-child(n+3){grid-column:2}.pt{grid-template-columns:1fr 1fr}.pt.ph{display:none}.pt>*{min-width:0}.dg[style*="minmax(330px"]{grid-template-columns:1fr!important}.rcard,.gcard{overflow-wrap:anywhere}.dtb{overflow-x:auto}}
+
+.board{scrollbar-width:none;padding-bottom:14px}.board::-webkit-scrollbar{display:none}
+.bsb{flex:none;position:sticky;bottom:8px;z-index:5;height:18px;margin:-4px 0 0;display:flex;align-items:center;cursor:pointer;opacity:.65;transition:opacity .2s}
+.bsb:hover,.bsb.dg{opacity:1}.bsb i{position:relative;display:block;width:100%;height:5px;border-radius:5px;background:color-mix(in srgb,var(--bd) 70%,transparent);transition:height .15s}
+.bsb:hover i,.bsb.dg i{height:8px}.bsb b{position:absolute;top:0;bottom:0;left:0;border-radius:5px;background:color-mix(in srgb,var(--mu) 60%,transparent)}.bsb:hover b,.bsb.dg b{background:var(--mu)}
+.dta-in .pf{margin-top:12px;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -590,7 +596,7 @@ const dupDe=l=>{const j=LJ.find(y=>y.n===l);if(j)return 'Dupla '+j.d;const x=LOJ
 const defF=()=>({resp:USER.a?'todos':USER.g?'dupla':'meus',etq:'',loja:'',prazo:'',fase:''});
 function seedReu(){if(!DEMO)return[];return[{id:'r1',loja:'Bella Vita Modas',data:mais(2),hora:'15:00',tipo:'Pedido do cliente',msg:'Quero revisar os kits da coleção de verão.',st:'pedido'},{id:'r2',loja:'Casa Aurora',data:mais(3),hora:'10:30',tipo:'Pedido do cliente',msg:'Tenho dúvidas sobre o investimento em ADS.',st:'pedido'},{id:'r3',loja:'Ateliê Flor de Lis',data:mais(1),hora:'11:00',tipo:'Reunião quinzenal',msg:'',st:'confirmada'},{id:'r4',loja:'Loja Dona Clara',data:mais(4),hora:'16:00',tipo:'Reunião semanal',msg:'',st:'confirmada'},{id:'r5',loja:'Nova Moda Outlet',data:mais(6),hora:'09:30',tipo:'Reunião quinzenal',msg:'',st:'proposta'},{id:'r6',loja:'Vitrine Pérola',data:mais(-5),hora:'14:00',tipo:'Reunião quinzenal',msg:'',st:'realizada'},{id:'r7',loja:'Studio Lume',data:mais(2),hora:'14:00',tipo:'Reunião semanal',msg:'',st:'confirmada'}]}
 const REAC=[['ciente','Ciente'],['feito','Feito'],['ajuda','Preciso de ajuda']];
-const COLS0=[{k:'pre',n:'Pré-cadastro'},{k:'img',n:'Imagens'},{k:'prep',n:'Preparar Upload'},{k:'subir',n:'Subir Anúncios'},{k:'rev',n:'Revisar'},{k:'acomp',n:'Revisão 15D e 30D'},{k:'fim',n:'Finalizado'}];
+const COLS0=[{k:'pre',n:'Pré-cadastro'},{k:'prep',n:'Preparar Upload'},{k:'subir',n:'Subir Anúncios'},{k:'rev',n:'Revisar'},{k:'acomp',n:'Análise 15D e 30D'},{k:'fim',n:'Finalizado'}];
 const PROT=['subir','rev','acomp','fim'];
 const colIdx=k=>S.cols.findIndex(c=>c.k===k);
 const colNome=k=>(S.cols.find(c=>c.k===k)||{n:k}).n;
@@ -613,13 +619,13 @@ function seed(){if(!DEMO)return[];const n=Date.now(),h=3600000;
  const A=(o)=>Object.assign({etq:[],desc:'',obs:'',com:[],canva:[],log:[],form:fz(),prio:'normal',roboSt:null},o);
  return[
  A({id:1,loja:'Bella Vita Modas',pid:1,col:'pre',resp:'Rafael Lima',prazo:mais(0),prio:'alta',etq:[2],desc:'Lançamento do outono. Priorizar Mercado Livre e Shopee.'}),
- A({id:2,loja:'Bella Vita Modas',pid:2,col:'img',resp:'Rafael Lima',prazo:mais(1),etq:[3],form:f2,canva:[{t:'Fotos de estúdio · tricot rosa',u:'https://www.canva.com/design/exemplo-tricot-rosa',por:'Rafael Lima',q:n-5*h}]}),
- A({id:3,loja:'Casa Aurora',pid:3,col:'img',resp:'Rafael Lima',prazo:mais(2),etq:[4],obs:[{id:'s1',a:'Camila Torres',t:'A cliente enviou o kit completo, mas as fotos da calça estão escuras.',q:n-50*h,re:{}}],com:[{id:'s2',a:'Mariana Costa',t:'@Rafael Lima as fotos da calça estão escuras, pode pedir novas para a cliente?',q:n-3*h,re:{ciente:['Camila Torres']}}]}),
+ A({id:2,loja:'Bella Vita Modas',pid:2,col:'prep',resp:'Rafael Lima',prazo:mais(1),etq:[3],form:f2,canva:[{t:'Fotos de estúdio · tricot rosa',u:'https://www.canva.com/design/exemplo-tricot-rosa',por:'Rafael Lima',q:n-5*h}]}),
+ A({id:3,loja:'Casa Aurora',pid:3,col:'prep',resp:'Rafael Lima',prazo:mais(2),etq:[4],obs:[{id:'s1',a:'Camila Torres',t:'A cliente enviou o kit completo, mas as fotos da calça estão escuras.',q:n-50*h,re:{}}],com:[{id:'s2',a:'Mariana Costa',t:'@Rafael Lima as fotos da calça estão escuras, pode pedir novas para a cliente?',q:n-3*h,re:{ciente:['Camila Torres']}}]}),
  A({id:4,loja:'Casa Aurora',pid:4,col:'rev',resp:'Rafael Lima',prazo:mais(0),etq:[1],form:f4,roboSt:'pronto',robo:{titulo:'Calça wide leg linho feminina off-white cintura alta',fotos:6,vars:3,dSH:10},com:[{a:'Mariana Costa',t:'O preço da Shopee precisa ficar abaixo de R$ 170 para entrar na promoção.',q:n-26*h}],canva:[{t:'Fotos finais · calça wide leg',u:'https://www.canva.com/design/exemplo-wide-leg',por:'Camila Torres',q:n-30*h}]}),
  A({id:5,loja:'Studio Lume',pid:5,col:'prep',resp:'Camila Torres',prazo:mais(3),form:f5}),
  A({id:6,loja:'Maison Rosé',pid:6,col:'pre',resp:null,prazo:mais(1),prio:'alta',etq:[2,5]}),
  A({id:7,loja:'Studio Lume',pid:7,col:'prep',resp:'Camila Torres',prazo:mais(2)}),
- A({id:8,loja:'Maison Rosé',pid:8,col:'img',resp:null,prazo:mais(3)}),
+ A({id:8,loja:'Maison Rosé',pid:8,col:'prep',resp:null,prazo:mais(3)}),
  A({id:9,loja:'Bella Vita Modas',pid:9,col:'acomp',resp:'Rafael Lima',prazo:mais(6),aprovado:true,pub:mais(-9),rev:{d15:false,d30:false},desc:'Conferir cliques e conversão 15 dias depois da publicação.'}),
  A({id:10,loja:'Casa Aurora',pid:10,col:'acomp',resp:'Rafael Lima',prazo:mais(12),aprovado:true,pub:mais(-18),rev:{d15:true,d30:false}}),
  A({id:11,loja:'Studio Lume',pid:11,col:'fim',resp:'Camila Torres',prazo:mais(-8),aprovado:true,pub:mais(-38),rev:{d15:true,d30:true}})
@@ -690,7 +696,7 @@ function vAnuncios(){if(S.kv==='produto')return cabK()+prodLista();const L=S.an.
  <select class="sel" aria-label="Etapa do produto" onchange="setF('fase',this.value)">${op('','Todas as etapas',f.fase)}${op('uni','Unitário em andamento',f.fase)}${op('kit','Kits em andamento',f.fase)}${op('combo','Combos em andamento',f.fase)}${op('sem','Sem etapas',f.fase)}</select>
  ${ativos?`<button class="link sm" onclick="limpaF()">Limpar filtros</button>`:''}<span class="mu sm" style="margin-left:auto">${L.length} ${L.length===1?'anúncio':'anúncios'}</span></div>
  <div class="board">${S.cols.map((c,i)=>{const cs=ord(L.filter(a=>a.col===c.k));return `<div class="col" data-k="${c.k}" ondragover="event.preventDefault();this.classList.add('ov')" ondragleave="this.classList.remove('ov')" ondrop="drp(event,'${c.k}')"><div class="ch"><b>${esc(c.n)}</b><span class="c">${cs.length}</span><span class="pl" style="display:flex;gap:2px">${i<iS?`<button class="ib" style="width:28px;height:28px;border:0" aria-label="Adicionar em ${esc(c.n)}" onclick="abreNovo('${c.k}')">${ic('plus','s')}</button>`:''}<button class="ib" style="width:28px;height:28px;border:0" aria-label="Opções da coluna ${esc(c.n)}" onclick="S.mCol='${c.k}';S.modal='col';render()">${ic('dots','s')}</button></span></div><div class="cl">${cs.map(card).join('')}</div></div>`}).join('')}
- <div class="col" style="width:220px"><button class="btn" style="width:100%" onclick="S.modal='addcol';render()">${ic('plus')} Adicionar coluna</button></div></div>`}
+ <div class="col" style="width:220px"><button class="btn" style="width:100%" onclick="S.modal='addcol';render()">${ic('plus')} Adicionar coluna</button></div></div><div class="bsb" id="bsb" aria-hidden="true"><i><b></b></i></div>`}
 let NV=null;
 function abreNovo(k){const iS=colIdx('subir'),col=k&&colIdx(k)<iS?k:S.cols[0].k;NV={nome:'',loja:(LOJAS.find(l=>USER.a||l[1]==='Dupla '+USER.d)||LOJAS[0]||[''])[0],col,resp:USER.nome,prazo:mais(3),prio:'normal',etq:[]};S.modal='novo';render()}
 function modalNovo(){const iS=colIdx('subir'),n=NV;return `<div class="ov2 c" onclick="if(event.target===this){S.modal=null;render()}"><div class="mdl" role="dialog" aria-label="Novo anúncio"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Novo anúncio</h2><button class="ib" aria-label="Fechar" onclick="S.modal=null;render()">${ic('x')}</button></div>
@@ -769,7 +775,7 @@ function prodLista(){S.pq=S.pq||{loja:'',st:''};const q=S.pq;let L=(S.prods||[])
  <span class="pchips">${PF_.map(f=>{const r=pFase(p,f);return `<span class="pc ${r.st==='ok'?'ok':r.st==='pul'?'pu':''}" title="${PFN[f]}">${PFN[f]} ${r.st==='ok'?'✓':r.st==='pul'?'—':r.pub+'/'+r.tot}</span>`}).join('')}</span><span class="pgw"><span class="pb" style="margin:0"><i style="width:${pg}%"></i></span><b class="sm">${pg}%</b></span></button>
  ${o?`<div class="pfs">${PF_.map((f,i)=>pBlocoFase(p,f,i+1)).join('')}</div>`:''}</section>`}).join(''):`<div class="gcard" style="text-align:center;padding:34px"><p class="mu">Nenhum produto por aqui. Crie o primeiro para começar a trilha.</p></div>`}`}
 function prodBloco(){const L=(S.prods||[]).filter(visP);if(!L.length)return '';return `<div class="sec" style="display:flex;align-items:center;margin-top:8px">Trilha dos produtos<button class="link sm" style="margin-left:auto" onclick="irProd()">Ver todos</button></div><div class="gcard" style="padding:8px 14px">${L.slice(0,5).map(p=>{const pg=pProg(p);return `<button class="ptl" onclick="irProd(${p.id})"><span style="min-width:0"><b class="ptn">${esc(p.nome)}</b><span class="mu sm" style="display:block">${nmId(p.loja)}</span></span><span class="pseg">${PF_.map(f=>{const r=pFase(p,f);return `<span class="pgs ${r.st==='ok'?'ok':r.st==='pul'?'pu':''}"><i style="width:${r.st==='ok'?100:r.st==='pul'?0:r.tot?Math.round(r.pub/r.tot*100):0}%"></i><em>${PFN[f]}</em></span>`}).join('')}</span><b class="sm">${pg}%</b></button>`}).join('')}</div>`}
-const ESC_COL='A ordem Subir Anúncios, Revisar, Revisão 15D e 30D e Finalizado precisa ser mantida.';
+const ESC_COL='A ordem Subir Anúncios, Revisar, Análise 15D e 30D e Finalizado precisa ser mantida.';
 function modalCol(){const c=S.cols.find(x=>x.k===S.mCol);if(!c)return '';const i=colIdx(c.k),n=S.an.filter(a=>a.col===c.k).length,prot=PROT.includes(c.k),dest=S.cols.filter(x=>x.k!==c.k);
  return `<div class="ov2 c" onclick="if(event.target===this){S.modal=null;render()}"><div class="mdl" role="dialog" aria-label="Coluna"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Coluna</h2><button class="ib" aria-label="Fechar" onclick="S.modal=null;render()">${ic('x')}</button></div>
  <label class="f" for="cn">Nome da coluna</label><div style="display:flex;gap:8px"><input class="in" id="cn" value="${esc(c.n)}" onkeydown="if(event.key==='Enter')renCol()"><button class="btn" onclick="renCol()">Salvar</button></div>
@@ -805,7 +811,7 @@ function mover(id,k){const a=A_(id);if(!a||a.col===k)return true;const ant=a.col
 
 function abre(id){S.aberto=id;S.aba='det';S.etqP=false;render()}
 function fecha(){S.aberto=null;S.etqP=false;render()}
-const ABAS=[['det','Detalhes'],['pre','Pré-cadastro'],['img','Imagens'],['anu','Anúncio'],['prc','Precificação'],['com','Comentários'],['loj','Loja']];
+const ABAS=[['det','Etapas do produto'],['pre','Pré-cadastro'],['img','Imagens'],['anu','Anúncio'],['prc','Precificação'],['com','Comentários'],['loj','Loja']];
 const criadoDe=a=>a.criado||(a.log&&a.log[0]&&a.log[0].q)||a.mvQ||null;
 function drawer(){const a=A_(S.aberto);if(!a)return '';const n=a.com.length,l=a.canva.length;
  return `<div class="ov2 full"><div class="dw" role="dialog" aria-label="Anúncio"><div class="dwh"><div class="dtp"><span class="mu sm crumb">${nmId(a.loja)}<i>›</i><span class="pillc">${esc(colNome(a.col))}</span></span><button class="ib" style="margin-left:auto" aria-label="Fechar" onclick="fecha()">${ic('x')}</button></div>
@@ -813,14 +819,15 @@ function drawer(){const a=A_(S.aberto);if(!a)return '';const n=a.com.length,l=a.
  <div class="mu sm dcr">Card criado em ${criadoDe(a)?fmtQ(criadoDe(a)):'data não registrada'}${a.pid||a.prod?'':''}</div>
  <div class="dmeta">${(()=>{const pz=prz(a.prazo);return `<span class="mc ${pz.c}">${ic('cal','s')}${esc(pz.t)}</span>`})()}<span class="mc">${avat(a.resp)}${esc(a.resp||'Sem responsável')}</span>${a.prio==='alta'?'<span class="mc er">Prioridade alta</span>':''}<span class="etw"><button class="etb" aria-label="Etiquetas" aria-expanded="${!!S.etqP}" title="Etiquetas" onclick="S.etqP=!S.etqP;render()">${ic('tag','s')}${a.etq.map(i=>{const e=S.etq.find(x=>x.id===i);return e?`<i style="background:${e.c}" title="${esc(e.n)}"></i>`:''}).join('')}</button>${S.etqP?`<div class="etx" onclick="S.etqP=false;render()"></div><div class="etp" role="dialog" aria-label="Etiquetas">${S.etq.map(e=>`<button class="et ${a.etq.includes(e.id)?'on':''}" aria-pressed="${a.etq.includes(e.id)}" onclick="tgEtq(${a.id},${e.id})"><i style="background:${e.c}"></i>${esc(e.n)}</button>`).join('')}<button class="link sm" style="text-align:left;margin-top:4px" onclick="S.etqP=false;S.modal='etq';render()">Gerenciar etiquetas</button></div>`:''}</span></div>
  <div class="tabs">${ABAS.map(([k,t])=>`<button class="${S.aba===k?'on':''}" onclick="S.aba='${k}';render()">${t}${k==='com'&&n?`<span class="n">${n}</span>`:''}${k==='img'&&l?`<span class="n">${l}</span>`:''}</button>`).join('')}</div></div>
- <div class="dwm"><div class="dwb">${({det:aDet,loj:aLoj,pre:aPre,img:aImg,anu:aAnu,prc:aPrc,com:aCom})[S.aba](a)}</div>${dTrilha(a)}</div></div></div>`}
+ <div class="dwm"><div class="dwb">${({det:aDet,loj:aLoj,pre:aPre,img:aImg,anu:aAnu,prc:aPrc,com:aCom})[S.aba](a)}</div></div></div></div>`}
 const dc=(t,b,x)=>`<section class="dc">${t?`<div class="dct"><h3>${t}</h3>${x||''}</div>`:''}${b}</section>`;
-function dTrilha(a){const p=a.prod?P_(a.prod):null;if(!p)return `<aside class="dta" aria-label="Etapas do produto"><b class="ptn">Etapas do produto</b><p class="mu sm" style="margin-top:6px">Este anúncio não está ligado a um produto. Crie o produto em Anúncios, Por produto, para acompanhar unitário, kits e combos.</p></aside>`;const pg=pProg(p);
- return `<aside class="dta" aria-label="Etapas do produto"><div><b class="ptn">Etapas do produto</b><div class="mu sm" style="margin-top:6px">${pg}% concluído · marque cada anúncio como publicado e cole o link.</div></div>${PF_.map((f,i)=>pBlocoFase(p,f,i+1)).join('')}</aside>`}
+function dTrilha(a){const p=a.prod?P_(a.prod):null;if(!p)return dc('Etapas do produto','<p class="mu sm">Este anúncio não está ligado a um produto. Crie o produto em Anúncios, Por produto, para acompanhar unitário, kits e combos.</p>');const pg=pProg(p);
+ return dc('Etapas do produto',`<div class="mu sm" style="margin:-4px 0 10px">${pg}% concluído · marque cada anúncio como publicado e cole o link.</div><div class="dta-in">${PF_.map((f,i)=>pBlocoFase(p,f,i+1)).join('')}</div>`)}
 function aDet(a){const r=a.roboSt;
  return `${r==='fila'?`<div class="banner">${ic('bot')}<div><b style="font-weight:600">Na fila do robô</b><div>O rascunho de ${esc(nomeDe(a))} está sendo criado no UpSeller da cliente. Quando terminar, o anúncio vai para Revisar.</div><button class="btn sm2" style="margin-top:10px" onclick="simRobo(${a.id})">Simular rascunho pronto (demonstração)</button></div></div>`:''}
  ${a.col==='rev'&&r==='pronto'?dc('',roboRev(a)):''}${colIdx(a.col)>=colIdx('acomp')&&a.rev?dc('',acomp(a)):''}
  ${a.devolvido&&colIdx(a.col)<colIdx('subir')?`<div class="banner">${ic('info')}<div><b style="font-weight:600">Devolvido na revisão</b><div>${esc(a.devolvido)}</div></div></div>`:''}${aExtras(a)}
+ ${dTrilha(a)}
  ${dc('Andamento no quadro',`<div class="dg2"><div><label class="f" for="dE">Coluna do quadro</label><select class="in" id="dE" onchange="if(!mover(${a.id},this.value))render()">${S.cols.map(c=>`<option value="${c.k}" ${a.col===c.k?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
  <div><label class="f" for="dR">Responsável</label><select class="in" id="dR" onchange="setResp(${a.id},this.value)"><option value="">Sem responsável</option>${ASG().concat(a.resp&&!ASG().includes(a.resp)?[a.resp]:[]).map(u=>`<option ${a.resp===u?'selected':''}>${esc(u)}</option>`).join('')}</select></div>
  <div><label class="f" for="dP">Prazo para concluir</label><input class="in" id="dP" type="date" value="${a.prazo||''}" onchange="A_(${a.id}).prazo=this.value;save();render()"></div>
@@ -2249,13 +2256,23 @@ async function trocaSenha(){const a=$('#s1').value,b=$('#s2').value,e=$('#pe');i
  if(sb){const{error}=await sb.auth.updateUser({password:a});if(error){e.textContent='Não foi possível trocar a senha. Entre de novo e tente outra vez.';return}}
  e.textContent='';$('#s1').value='';$('#s2').value='';toast('Senha alterada')}
 
-function render(){if(!S.ym)S.ym=curYM();document.documentElement.dataset.tema=S.tema;document.documentElement.dataset.perfil='g';const a=$('#app');
+function migraCols(){let ch=false;const C=S.cols;if(!Array.isArray(C))return;
+ if(C.some(c=>c.k==='img')){S.cols=C.filter(c=>c.k!=='img');ch=true}
+ if(!S.cols.some(c=>c.k==='prep')){const i=S.cols.findIndex(c=>c.k==='pre');S.cols.splice(i+1,0,{k:'prep',n:'Preparar Upload'});ch=true}
+ S.cols.forEach(c=>{if(c.k==='acomp'&&c.n==='Revisão 15D e 30D'){c.n='Análise 15D e 30D';ch=true}});
+ (S.an||[]).forEach(a=>{if(a.col==='img'){a.col='prep';ch=true}});if(ch)save()}
+function bsbInit(){const b=$('.board'),r=$('#bsb');if(!b||!r)return;const tr=r.firstChild,th=tr.firstChild;
+ const up=()=>{const sw=b.scrollWidth,cw=b.clientWidth;r.style.display=sw>cw+2?'':'none';const tw=tr.clientWidth,w=Math.max(40,tw*cw/sw),mx=tw-w;th.style.width=w+'px';th.style.left=(sw>cw?b.scrollLeft/(sw-cw)*mx:0)+'px'};
+ up();b.onscroll=up;if(window.ResizeObserver)new ResizeObserver(up).observe(b);
+ const to=x=>{const rc=tr.getBoundingClientRect(),w=th.offsetWidth,mx=rc.width-w,p=Math.min(mx,Math.max(0,x-rc.left-w/2));b.scrollLeft=mx?p/mx*(b.scrollWidth-b.clientWidth):0};
+ r.onpointerdown=e=>{e.preventDefault();r.classList.add('dg');to(e.clientX);const mv=ev=>to(ev.clientX),end=()=>{r.classList.remove('dg');removeEventListener('pointermove',mv);removeEventListener('pointerup',end)};addEventListener('pointermove',mv);addEventListener('pointerup',end)}}
+function render(){migraCols();if(!S.ym)S.ym=curYM();document.documentElement.dataset.tema=S.tema;document.documentElement.dataset.perfil='g';const a=$('#app');
  const sb=$('.board')?.scrollLeft||0,dw=$('.dwb')?.scrollTop||0,eb=$('.eb')?.scrollTop||0,cols=[...document.querySelectorAll('.cl')].map(x=>x.scrollTop);
  if(!S.logado){a.style.display='block';a.style.height='auto';a.innerHTML=vLogin();return}
  a.style.display='';a.style.height='';
  const kb=S.tela==='anuncios';
  $('#app').className=(S.menu==='superior'?'top ':S.rail?'rail ':'')+(S.mob?'mob':'');a.innerHTML=side()+`<main class="${kb?'kb':''}${ENT?' ent':''}" onclick="if(S.mob){S.mob=false;render()}">${kb?vAnuncios():S.tela==='notif'?vNotif():S.tela==='painel'?vPainel():S.tela==='estr'?vEstr():S.tela==='orel'?vOpRel():S.tela==='desp'?vDesp():S.tela==='fvis'?vFvis():S.tela==='met'?vMet():S.tela==='visao'?vVisao():S.tela==='clientes'?vClientes():S.tela==='fin'?vFin():S.tela==='usr'?vUsr():S.tela==='carteira'?vCarteira():S.tela==='prior'?vPrior():S.tela==='agenda'?vAgenda():S.tela==='equipe'?vEquipe():S.tela==='com'?vCom():S.tela==='leads'?vLeads():S.tela==='creu'?vCReu():S.tela==='cont'?vCont():vPerfil()}</main>`+(S.aberto?drawer():'')+(S.modal==='etq'?modalEtq():S.modal==='novop'?modalNovoP():S.modal==='est'?modalEst():S.modal==='onb'?modalOnb():S.modal==='hist'?modalHist():S.modal==='tm'?modalTm():S.modal==='lead'?modalLead():S.modal==='novolead'?modalNovoLead():S.modal==='perda'?modalPerda():S.modal==='regreu'?modalRegReu():S.modal==='crnr'?modalCrNr():S.modal==='novocard'?modalNovoCard():S.modal==='novocli'?modalNovoCli():S.modal==='novousr'?modalNovoUsr():S.modal==='usrac'?modalUA():S.modal==='dp'?modalDp():S.modal==='conta'?modalConta():S.modal==='dcli'?modalDelCli():S.modal==='dan'?modalDelAn():S.modal==='novareu'?modalNovaReu():S.modal==='novo'?modalNovo():S.modal==='col'?modalCol():S.modal==='addcol'?modalAddCol():'');
- const b=$('.board');if(b)b.scrollLeft=sb;const d=$('.dwb');if(d)d.scrollTop=dw;const e2=$('.eb');if(e2)e2.scrollTop=eb;document.querySelectorAll('.cl').forEach((x,i)=>{if(cols[i])x.scrollTop=cols[i]});if(ENT){countUp();ENT=false}}
+ const b=$('.board');if(b)b.scrollLeft=sb;bsbInit();const d=$('.dwb');if(d)d.scrollTop=dw;const e2=$('.eb');if(e2)e2.scrollTop=eb;document.querySelectorAll('.cl').forEach((x,i)=>{if(cols[i])x.scrollTop=cols[i]});if(ENT){countUp();ENT=false}}
 LJ.forEach(l=>{if(S.metas&&S.metas[l.n])l.meta=S.metas[l.n]});
 (S.onb||[]).forEach(o=>{if(o.etapa==='ativo'&&!LJ.some(l=>l.n===o.n))LJ.push({n:o.n,d:o.eq.d||1,fat:0,meta:+o.est.metaFat||1000,pl:o.pl,fin:'ok'})});
 if(!S.cards)S.cards=LJ.map(l=>l.n);
@@ -2272,7 +2289,7 @@ S.prods.forEach(p=>{const F=p.fases;if(F.uni.a)return;
  F.combo={st:F.combo.st,itens:F.combo.itens.map(i=>Object.assign({},i,{a:i.ads?[get('combo',i.id,1),get('combo',i.id,2)]:[sl(),sl()]}))};
  F.uni={st:F.uni.st,a:[get('uni',null,1),get('uni',null,2)]};
  const card=ads[0];p.card=card?card.id:null;
- ads.forEach(x=>{if(x===card)return;const vazio=['pre','img'].includes(x.col)&&!x.com.length&&!x.canva.length&&(x.log||[]).length<=1;if(vazio)S.an.splice(S.an.indexOf(x),1);else{delete x.prod;delete x.fase;delete x.vr;delete x.mod}});
+ ads.forEach(x=>{if(x===card)return;const vazio=['pre','prep'].includes(x.col)&&!x.com.length&&!x.canva.length&&(x.log||[]).length<=1;if(vazio)S.an.splice(S.an.indexOf(x),1);else{delete x.prod;delete x.fase;delete x.vr;delete x.mod}});
  if(card){card.nome=p.nome;card.pid=null;delete card.fase;delete card.vr;delete card.mod}else{novaCard(p)}});
 S.prods.forEach(p=>{const c=cardP(p);if(c&&!c.pid){const k=Object.keys(PROD).find(k=>PROD[k].nome===p.nome);if(k)c.pid=+k}});
 if(!S.mig33){S.mig33=1;S.an.forEach(a=>{if(a.obs&&a.obs.length){a.com=(a.com||[]).concat(a.obs).sort((x,y)=>(x.q||0)-(y.q||0));a.obs=[]}})}
