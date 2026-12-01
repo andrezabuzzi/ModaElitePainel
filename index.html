@@ -521,13 +521,46 @@ const SBURL='https://vizonrzngeoskfwnijwy.supabase.co',SBKEY='sb_publishable_ecj
 const sb=(!DEMO&&window.supabase)?window.supabase.createClient(SBURL,SBKEY):null;
 const PAPEL={admin:'Admin',gestor:'Gestor de contas',auxiliar:'Auxiliar',comercial:'Comercial'};
 const mkUser=r=>({id:r.id,nome:r.nome,papel:PAPEL[r.perfil]||r.perfil,dupla:r.dupla?'Dupla '+r.dupla:(r.perfil==='comercial'?'Departamento comercial':'Todas as duplas'),apoio:!!r.apoio_geral,d:r.dupla||0,g:r.perfil==='gestor',a:r.perfil==='admin',c:r.perfil==='comercial'});
-async function carregaPerfil(id){const{data}=await sb.from('perfis').select('*').eq('id',id).maybeSingle();if(!data||!data.ativo)return false;PERFS[data.usuario]=mkUser(data);setUser(data.usuario);await loadEquipe();return true}
+async function carregaPerfil(id){const{data}=await sb.from('perfis').select('*').eq('id',id).maybeSingle();if(!data||!data.ativo)return false;PERFS[data.usuario]=mkUser(data);setUser(data.usuario);await loadEquipe();await initSync();return true}
 async function loadEquipe(){if(!sb)return;const{data}=await sb.from('perfis').select('*');if(!data)return;OUTROS=data.filter(r=>r.perfil==='admin'||r.perfil==='comercial');
  const q=data.filter(r=>r.perfil==='gestor'||r.perfil==='auxiliar').map(r=>r.perfil==='gestor'?{n:r.nome,p:'Gestor de contas',d:r.dupla||1,g:1,uid:r.id,u:r.usuario,perf:r.perfil,ativo:r.ativo}:{n:r.nome,p:r.apoio_geral?'Auxiliar · apoio geral':'Auxiliar',d:r.dupla||1,base:0,meta:40,seq:0,dev:0,ap:r.apoio_geral,uid:r.id,u:r.usuario,perf:r.perfil,ativo:r.ativo});
  if(!q.some(m=>!m.g&&m.d===1))q.push({n:'Vaga de auxiliar',p:'Auxiliar',d:1,base:0,meta:40,seq:0,dev:0,vaga:1});
  EQP.length=0;q.forEach(m=>EQP.push(m));EQ.length=0;q.forEach(m=>EQ.push([m.n,'Dupla '+m.d]))}
 async function admUsr(d){const{data,error}=await sb.functions.invoke('admin-usuarios',{body:d});if(error){let m='Não foi possível salvar.';try{const j=await error.context.json();if(j.erro)m=j.erro}catch(e){}return{erro:m}}if(data&&data.erro)return{erro:data.erro};return{ok:true,id:data&&data.id}}
-function sair(){if(sb)sb.auth.signOut();S.logado=false;S.mob=false;S.perfil=P0;save();render()}
+
+/* ===== Sincronização com o Supabase (dados compartilhados da equipe) ===== */
+const dpN=l=>{const x=l?dupDe(l):'';const m=/(\d+)/.exec(x||'');return m?+m[1]:null};
+const ITC={an:{id:a=>a.id,dp:a=>dpN(a.loja),cl:a=>a.loja},onb:{id:o=>o.id,dp:o=>(o.eq&&o.eq.d)||null,cl:o=>o.n},prods:{id:p=>p.id,dp:p=>dpN(p.loja),cl:p=>p.loja},reu:{id:r=>r.id,dp:r=>dpN(r.loja),cl:r=>r.loja},nt:{id:n=>n.id,dp:()=>null,cl:n=>n.para}};
+const DOCK=['cols','etq','metas','cfg','est','dp','cards','crm'];
+const SY={h:{},dh:{},t:{},dt:{},ready:false,timer:null,poll:null,busy:false,again:false,warn:false};
+const syCols=()=>USER.a?Object.keys(ITC):USER.c?['nt']:Object.keys(ITC);
+const syDocs=()=>USER.a?DOCK:USER.c?['crm']:DOCK.filter(k=>k!=='crm');
+function rebuildLJ(){if(DEMO)return;LJ.length=0;(S.onb||[]).forEach(o=>{if(o.etapa==='ativo')LJ.push({n:o.n,d:(o.eq&&o.eq.d)||1,fat:0,meta:+(o.est&&o.est.metaFat)||1000,pl:o.pl,fin:'ok'})});
+ LJ.forEach(l=>{if(S.metas&&S.metas[l.n])l.meta=S.metas[l.n]});const c=S.cfg||{};LJ.forEach(l=>{if(c.pl&&c.pl[l.n])l.pl=c.pl[l.n];if(c.d&&c.d[l.n])l.d=c.d[l.n];if(c.fin&&c.fin[l.n])l.fin=c.fin[l.n]})}
+function syncSoon(){if(!sb||!SY.ready)return;clearTimeout(SY.timer);SY.timer=setTimeout(syPush,1200)}
+async function syPush(){if(!sb||!SY.ready)return;if(SY.busy){SY.again=true;return}SY.busy=true;
+ try{for(const col of syCols()){const cfg=ITC[col],cur=new Map((S[col]||[]).map(x=>[String(cfg.id(x)),x])),up=[];
+   cur.forEach((x,id)=>{const j=JSON.stringify(x);if(SY.h[col+':'+id]!==j)up.push({row:{colecao:col,id,dupla:cfg.dp(x),cliente:cfg.cl(x)||null,dados:x},key:col+':'+id,j})});
+   for(let i=0;i<up.length;i+=50){const ch=up.slice(i,i+50),{data,error}=await sb.from('itens').upsert(ch.map(u=>u.row),{onConflict:'colecao,id'}).select('colecao,id,atualizado_em');if(error)throw error;ch.forEach(u=>{SY.h[u.key]=u.j});(data||[]).forEach(r=>{SY.t[r.colecao+':'+r.id]=r.atualizado_em})}
+   const gone=Object.keys(SY.h).filter(k=>k.startsWith(col+':')&&!cur.has(k.slice(col.length+1)));
+   for(const k of gone){const{error}=await sb.from('itens').delete().eq('colecao',col).eq('id',k.slice(col.length+1));if(error)throw error;delete SY.h[k]}}
+  for(const k of syDocs()){if(S[k]===undefined)continue;const j=JSON.stringify(S[k]);if(SY.dh[k]!==j){const{data,error}=await sb.from('docs').upsert({chave:k,dados:S[k]}).select('chave,atualizado_em');if(error)throw error;SY.dh[k]=j;if(data&&data[0])SY.dt[k]=data[0].atualizado_em}}
+  SY.warn=false}catch(e){if(!SY.warn){SY.warn=true;toast('Não consegui salvar no servidor. Vou tentar de novo.')}}
+ SY.busy=false;if(SY.again){SY.again=false;syncSoon()}}
+async function syPull(first){if(!sb||!SY.ready&&!first)return false;let ch=false;
+ try{const[mi,md]=await Promise.all([sb.from('itens').select('colecao,id,atualizado_em').in('colecao',syCols()),sb.from('docs').select('chave,atualizado_em').in('chave',syDocs())]);if(mi.error||md.error)throw(mi.error||md.error);
+  const seen={},need={};mi.data.forEach(r=>{const k=r.colecao+':'+r.id;seen[k]=1;if(SY.t[k]!==r.atualizado_em||SY.h[k]===undefined)(need[r.colecao]||(need[r.colecao]=[])).push(r.id)});
+  for(const col of Object.keys(need)){const ids=need[col];for(let a=0;a<ids.length;a+=40){const{data,error}=await sb.from('itens').select('colecao,id,dados,atualizado_em').eq('colecao',col).in('id',ids.slice(a,a+40));if(error)throw error;
+   data.forEach(r=>{const k=r.colecao+':'+r.id,rj=JSON.stringify(r.dados);SY.t[k]=r.atualizado_em;if(SY.h[k]===rj)return;const arr=S[col]||(S[col]=[]),i=arr.findIndex(x=>String(ITC[col].id(x))===r.id);
+    if(i>=0&&SY.h[k]!==undefined&&JSON.stringify(arr[i])!==SY.h[k])return;if(i>=0)arr[i]=r.dados;else arr.push(r.dados);SY.h[k]=rj;ch=true})}}
+  Object.keys(SY.h).forEach(k=>{if(seen[k])return;const col=k.split(':')[0],id=k.slice(col.length+1),arr=S[col]||[],i=arr.findIndex(x=>String(ITC[col].id(x))===id);if(syCols().indexOf(col)<0)return;if(i>=0&&JSON.stringify(arr[i])===SY.h[k]){arr.splice(i,1);ch=true}delete SY.h[k];delete SY.t[k]});
+  const nd=md.data.filter(r=>SY.dt[r.chave]!==r.atualizado_em||SY.dh[r.chave]===undefined).map(r=>r.chave);
+  if(nd.length){const{data,error}=await sb.from('docs').select('chave,dados,atualizado_em').in('chave',nd);if(error)throw error;
+   data.forEach(r=>{const rj=JSON.stringify(r.dados);SY.dt[r.chave]=r.atualizado_em;if(SY.dh[r.chave]===rj)return;if(SY.dh[r.chave]!==undefined&&JSON.stringify(S[r.chave])!==SY.dh[r.chave])return;S[r.chave]=r.dados;SY.dh[r.chave]=rj;ch=true})}}catch(e){return false}
+ if(ch){rebuildLJ()}return ch}
+async function initSync(){if(!sb)return;SY.ready=false;SY.h={};SY.dh={};SY.t={};SY.dt={};['an','onb','prods','reu','nt'].forEach(c=>{S[c]=[]});
+ const ch=await syPull(true);SY.ready=true;rebuildLJ();syncSoon();clearInterval(SY.poll);SY.poll=setInterval(async()=>{if(!S.logado||document.hidden)return;if(await syPull()){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}},12000)}
+function sair(){if(sb){clearInterval(SY.poll);SY.ready=false;sb.auth.signOut()}S.logado=false;S.mob=false;S.perfil=P0;save();render()}
 function setUser(p){USER=PERFS[p]||PERFS[P0];DU=USER.d;S.perfil=PERFS[p]?p:P0}
 const EQ=DEMO?[['Rafael Lima','Dupla 1'],['Camila Torres','Dupla 2'],['Mariana Costa','Dupla 1'],['Paulo Dias','Dupla 2']]:[['Nando','Dupla 1']];
 const LOJAS=DEMO?[['Bella Vita Modas','Dupla 1'],['Casa Aurora','Dupla 1'],['Studio Lume','Dupla 2'],['Maison Rosé','Dupla 2']]:[];
@@ -592,7 +625,7 @@ seedNt().forEach(x=>{if(!S.nt.some(y=>y.id===x.id))S.nt.push(x)});
 setUser(S.perfil||P0);
 if(sb){S.logado=false;sb.auth.getSession().then(async({data})=>{if(data.session&&await carregaPerfil(data.session.user.id)){S.logado=true;if(!S.tela||S.tela==='_')S.tela=USER.c?'com':USER.a?'visao':USER.g?'carteira':'painel';render()}})}
 S.aberto=null;S.aba='det';S.modal=null;S.mCol=null;
-const save=()=>{try{const{aberto,aba,modal,mCol,cL,eL,eT,tmD,mob,dd,ogT,...r}=S;localStorage.setItem('modaelite_time_'+(DEMO?'v4':'v5'),JSON.stringify(r))}catch(e){}};
+const save=()=>{try{const{aberto,aba,modal,mCol,cL,eL,eT,tmD,mob,dd,ogT,...r}=S;localStorage.setItem('modaelite_time_'+(DEMO?'v4':'v5'),JSON.stringify(r))}catch(e){}if(sb)syncSoon()};
 const A_=id=>S.an.find(a=>a.id===id);
 const custoDe=a=>a.pid?PROD[a.pid].custo:(a.form.custo||0);
 const nomeDe=a=>a.pid?PROD[a.pid].nome:a.nome;
