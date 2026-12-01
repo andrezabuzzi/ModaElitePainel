@@ -13,11 +13,11 @@
           "value": "cliente.modaelite.online"
         }
       ],
-      "destination": "/cliente.html"
+      "destination": "/cliente"
     },
     {
       "source": "/",
-      "destination": "/painel.html"
+      "destination": "/painel"
     }
   ]
 }
