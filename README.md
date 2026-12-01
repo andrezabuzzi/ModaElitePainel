@@ -1,6 +1,6 @@
 # ModaElite Painel
 
-Sistema interno da ModaElite (área do time). Site estático em `index.html`, publicado na Vercel.
+Sistema interno da ModaElite (área do time). Site estático em `painel.html`, publicado na Vercel.
 
 - Banco e login: Supabase, projeto `ModaElite` (`vizonrzngeoskfwnijwy`, região São Paulo).
 - Migrações do banco ficam em `supabase/migrations/`.
