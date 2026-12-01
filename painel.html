@@ -506,6 +506,7 @@ const pd=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const hojeD=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const dm=k=>pad(pd(k).getDate())+'/'+pad(pd(k).getMonth()+1);
 const mais=n=>{const d=hojeD();d.setDate(d.getDate()+n);return ymd(d)};
+const maisUt=n=>{const d=hojeD();while(n>0){d.setDate(d.getDate()+1);if(d.getDay()%6)n--}return ymd(d)};
 const diff=k=>Math.round((pd(k)-hojeD())/864e5);
 const DEMO=false;
 const rt=(a,b)=>b?a/b:0;
@@ -566,7 +567,7 @@ function recebeEnvio(g){const d=g.dados||{},loja=g.cliente||'',id=Math.max(0,...
  const med=Object.entries(d.med||{}).map(([t,o])=>t+': '+Object.entries(o).map(([c,v])=>c+' '+v).join(', ')).join(' | ');
  const cu=((+d.custo||0)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const p={id,loja,nome:String(d.nome||'Produto da cliente'),resp:null,criado:Date.now(),card:null,envio:g.id,pre:{cat:d.cat||'',custo:cu,cores:(d.cores||[]).join(', '),tams:(d.tams||[]).join(', '),obs:((d.obs?d.obs+'\n':'')+(med?'Medidas (cm) — '+med:'')).trim()},fases:{uni:{st:'and',a:[slot(),slot()]},kit:{st:'and',itens:[]},combo:{st:'and',itens:[]}}};
- const a=EQP.find(m=>!m.g&&!m.vaga&&m.d===dp);p.resp=a?a.n:null;S.prods.push(p);const c=novaCard(p);if(c)c.prazo=mais(3);save()}
+ const a=EQP.find(m=>!m.g&&!m.vaga&&m.d===dp);p.resp=a?a.n:null;S.prods.push(p);const c=novaCard(p);if(c)c.prazo=maisUt(5);save()}
 async function initSync(){if(!sb)return;SY.ready=false;SY.h={};SY.dh={};SY.t={};SY.dt={};['an','onb','prods','reu','nt'].forEach(c=>{S[c]=[]});
  const ch=await syPull(true);SY.ready=true;await syEnvios();rebuildLJ();syncSoon();clearInterval(SY.poll);SY.poll=setInterval(async()=>{if(!S.logado||document.hidden)return;const ev=await syEnvios();if(await syPull()||ev){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}},12000)}
 function sair(){if(sb){clearInterval(SY.poll);SY.ready=false;sb.auth.signOut()}S.logado=false;S.mob=false;S.perfil=P0;save();render()}
