@@ -1,5 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["gru1"],
-  "cleanUrls": true
+  "regions": [
+    "gru1"
+  ],
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "cliente.modaelite.online"
+        }
+      ],
+      "destination": "/cliente.html"
+    }
+  ]
 }
