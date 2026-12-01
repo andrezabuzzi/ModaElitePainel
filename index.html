@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ModaElite · Área do time</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;600&family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -511,10 +512,24 @@ const rt=(a,b)=>b?a/b:0;
 const SEMA=['dom','seg','ter','qua','qui','sex','sáb'];
 function prz(k){if(!k)return{t:'Sem prazo',c:''};const d=diff(k);if(d<0)return{t:'Atrasado · '+dm(k),c:'dz'};if(d===0)return{t:'Hoje',c:'dh'};if(d===1)return{t:'Amanhã',c:''};if(d<7)return{t:SEMA[pd(k).getDay()]+', '+dm(k),c:''};return{t:dm(k),c:''}}
 function quando(i){const d=new Date(i),h=hojeD(),t=pad(d.getHours())+':'+pad(d.getMinutes()),dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-h)/864e5);return dd===0?'hoje '+t:dd===-1?'ontem '+t:pad(d.getDate())+'/'+pad(d.getMonth()+1)}
-const PERFS={auxiliar:{nome:'Rafael Lima',papel:'Auxiliar',dupla:'Dupla 1',apoio:true,d:1,g:false},gestor:{nome:'Mariana Costa',papel:'Gestora de contas',dupla:'Dupla 1',apoio:false,d:1,g:true},admin:{nome:'Andreza Buzzi',papel:'Admin master',dupla:'Todas as duplas',apoio:false,d:0,g:false,a:true},comercial:{nome:'Larissa Prado',papel:'Comercial',dupla:'Departamento comercial',apoio:false,d:0,g:false,c:true}};
-let USER=PERFS.auxiliar,DU=1,ENT=true,ICO=false;
-function setUser(p){USER=PERFS[p]||PERFS.auxiliar;DU=USER.d;S.perfil=PERFS[p]?p:'auxiliar'}
-const EQ=[['Rafael Lima','Dupla 1'],['Camila Torres','Dupla 2'],['Mariana Costa','Dupla 1'],['Paulo Dias','Dupla 2']];
+const PERFS_DEMO={auxiliar:{nome:'Rafael Lima',papel:'Auxiliar',dupla:'Dupla 1',apoio:true,d:1,g:false},gestor:{nome:'Mariana Costa',papel:'Gestora de contas',dupla:'Dupla 1',apoio:false,d:1,g:true},admin:{nome:'Andreza Buzzi',papel:'Admin master',dupla:'Todas as duplas',apoio:false,d:0,g:false,a:true},comercial:{nome:'Larissa Prado',papel:'Comercial',dupla:'Departamento comercial',apoio:false,d:0,g:false,c:true}};
+const PERFS=DEMO?PERFS_DEMO:{_:{nome:'',papel:'',dupla:'',apoio:false,d:0,g:false}};
+const PW=DEMO?{auxiliar:'123456',gestor:'123456',admin:'123456',comercial:'123456'}:{};
+const P0=DEMO?Object.keys(PERFS)[0]:'_';
+let USER=PERFS[P0],DU=1,ENT=true,ICO=false;
+const SBURL='https://vizonrzngeoskfwnijwy.supabase.co',SBKEY='sb_publishable_ecjfJ8J3esUkFyO1M8DlbQ_gPqH0Eqr',SBDOM='@usuarios.modaelite.online';
+const sb=(!DEMO&&window.supabase)?window.supabase.createClient(SBURL,SBKEY):null;
+const PAPEL={admin:'Admin',gestor:'Gestor de contas',auxiliar:'Auxiliar',comercial:'Comercial'};
+const mkUser=r=>({id:r.id,nome:r.nome,papel:PAPEL[r.perfil]||r.perfil,dupla:r.dupla?'Dupla '+r.dupla:(r.perfil==='comercial'?'Departamento comercial':'Todas as duplas'),apoio:!!r.apoio_geral,d:r.dupla||0,g:r.perfil==='gestor',a:r.perfil==='admin',c:r.perfil==='comercial'});
+async function carregaPerfil(id){const{data}=await sb.from('perfis').select('*').eq('id',id).maybeSingle();if(!data||!data.ativo)return false;PERFS[data.usuario]=mkUser(data);setUser(data.usuario);await loadEquipe();return true}
+async function loadEquipe(){if(!sb)return;const{data}=await sb.from('perfis').select('*');if(!data)return;
+ const q=data.filter(r=>r.perfil==='gestor'||r.perfil==='auxiliar').map(r=>r.perfil==='gestor'?{n:r.nome,p:'Gestor de contas',d:r.dupla||1,g:1,uid:r.id,u:r.usuario,perf:r.perfil,ativo:r.ativo}:{n:r.nome,p:r.apoio_geral?'Auxiliar · apoio geral':'Auxiliar',d:r.dupla||1,base:0,meta:40,seq:0,dev:0,ap:r.apoio_geral,uid:r.id,u:r.usuario,perf:r.perfil,ativo:r.ativo});
+ if(!q.some(m=>!m.g&&m.d===1))q.push({n:'Vaga de auxiliar',p:'Auxiliar',d:1,base:0,meta:40,seq:0,dev:0,vaga:1});
+ EQP.length=0;q.forEach(m=>EQP.push(m));EQ.length=0;q.forEach(m=>EQ.push([m.n,'Dupla '+m.d]))}
+async function admUsr(d){const{data,error}=await sb.functions.invoke('admin-usuarios',{body:d});if(error){let m='Não foi possível salvar.';try{const j=await error.context.json();if(j.erro)m=j.erro}catch(e){}return{erro:m}}if(data&&data.erro)return{erro:data.erro};return{ok:true,id:data&&data.id}}
+function sair(){if(sb)sb.auth.signOut();S.logado=false;S.mob=false;S.perfil=P0;save();render()}
+function setUser(p){USER=PERFS[p]||PERFS[P0];DU=USER.d;S.perfil=PERFS[p]?p:P0}
+const EQ=DEMO?[['Rafael Lima','Dupla 1'],['Camila Torres','Dupla 2'],['Mariana Costa','Dupla 1'],['Paulo Dias','Dupla 2']]:[['Nando','Dupla 1']];
 const LOJAS=DEMO?[['Bella Vita Modas','Dupla 1'],['Casa Aurora','Dupla 1'],['Studio Lume','Dupla 2'],['Maison Rosé','Dupla 2']]:[];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function seedNt(){if(!DEMO)return[];const n=Date.now(),h=36e5;return[{id:'n1',para:'Rafael Lima',tipo:'menc',kind:'com',card:3,cid:'s2',por:'Mariana Costa',q:n-3*h,st:'nova',lida:false,t:'@Rafael Lima as fotos da calça estão escuras, pode pedir novas para a cliente?',re:null},{id:'n2',para:'Rafael Lima',tipo:'atrib',card:3,por:'Mariana Costa',q:n-26*h,st:'nova',lida:false,re:null},{id:'n3',para:'Rafael Lima',tipo:'atrib',card:2,por:'Camila Torres',q:n-52*h,st:'feito',lida:true,re:null},
@@ -574,7 +589,8 @@ const devPend=a=>!!a.devolvido&&colIdx(a.col)<colIdx('subir');
  if(!S.cv)S.cv={'Bella Vita Modas':[{t:'Modelo de foto de estúdio',u:'https://www.canva.com/design/exemplo-bella-estudio'}],'Casa Aurora':[{t:'Capa para anúncios',u:'https://www.canva.com/design/exemplo-aurora-capa'}]}})();
 seedNt().forEach(x=>{if(!S.nt.some(y=>y.id===x.id))S.nt.push(x)});
 {const c4=S.an.find(a=>a.id===4);if(c4&&!c4.com.some(e=>e.id==='s3'))c4.com.push({id:'s3',a:'Rafael Lima',t:'@Mariana Costa o rascunho da calça está pronto para a revisão.',q:Date.now()-2*36e5,re:{}})}
-setUser(S.perfil||'auxiliar');
+setUser(S.perfil||P0);
+if(sb){S.logado=false;sb.auth.getSession().then(async({data})=>{if(data.session&&await carregaPerfil(data.session.user.id)){S.logado=true;if(!S.tela||S.tela==='_')S.tela=USER.c?'com':USER.a?'visao':USER.g?'carteira':'painel';render()}})}
 S.aberto=null;S.aba='det';S.modal=null;S.mCol=null;
 const save=()=>{try{const{aberto,aba,modal,mCol,cL,eL,eT,tmD,mob,dd,ogT,...r}=S;localStorage.setItem('modaelite_time_'+(DEMO?'v4':'v5'),JSON.stringify(r))}catch(e){}};
 const A_=id=>S.an.find(a=>a.id===id);
@@ -885,7 +901,7 @@ const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFr
 const LJ=!DEMO?[]:[{n:'Bella Vita Modas',d:1,fat:48200,meta:60000},{n:'Casa Aurora',d:1,fat:71500,meta:70000},{n:'Ateliê Flor de Lis',d:1,fat:32800,meta:45000},{n:'Nova Moda Outlet',d:1,fat:18900,meta:40000},{n:'Loja Dona Clara',d:1,fat:52600,meta:55000},{n:'Vitrine Pérola',d:1,fat:9400,meta:30000},
 {n:'Studio Lume',d:2,fat:41000,meta:50000},{n:'Maison Rosé',d:2,fat:63400,meta:65000},{n:'Boutique Lótus',d:2,fat:27800,meta:38000},{n:'Moda Serena',d:2,fat:35100,meta:35000},{n:'Casa Violeta',d:2,fat:14200,meta:36000},
 {n:'Empório Bela Trama',d:3,fat:40500,meta:45000},{n:'Linha Fina Ateliê',d:3,fat:33000,meta:40000},{n:'Sol & Seda Modas',d:3,fat:34500,meta:38000},{n:'Flor de Maio',d:3,fat:26000,meta:35000},{n:'Rainha do Jeans',d:3,fat:30000,meta:32000},{n:'Pérola Negra Moda',d:3,fat:25000,meta:28000},{n:'Estilo Capri',d:3,fat:19000,meta:22000}];
-const EQP=[{n:'Mariana Costa',p:'Gestora de contas',d:1,g:1},{n:'Rafael Lima',p:'Auxiliar · apoio geral',d:1,base:18,meta:40,seq:6,dev:1},
+const EQP=!DEMO?[{n:'Nando',p:'Gestor de contas',d:1,g:1},{n:'Vaga de auxiliar',p:'Auxiliar',d:1,base:0,meta:40,seq:0,dev:0,vaga:1}]:[{n:'Mariana Costa',p:'Gestora de contas',d:1,g:1},{n:'Rafael Lima',p:'Auxiliar · apoio geral',d:1,base:18,meta:40,seq:6,dev:1},
 {n:'Paulo Dias',p:'Gestor de contas',d:2,g:1},{n:'Camila Torres',p:'Auxiliar',d:2,base:31,meta:40,seq:9,dev:0},
 {n:'Beatriz Nunes',p:'Gestora de contas',d:3,g:1},{n:'Lucas Ramos',p:'Auxiliar',d:3,base:37,meta:40,seq:12,dev:0}];
 const PREM=['Bella Vita Modas','Casa Aurora','Loja Dona Clara','Studio Lume','Maison Rosé','Empório Bela Trama','Sol & Seda Modas','Rainha do Jeans'],ATR=['Vitrine Pérola','Casa Violeta','Estilo Capri'];LJ.forEach(l=>l.fin=ATR.includes(l.n)?'atrasada':'ok');LJ.forEach(l=>l.pl=PREM.includes(l.n)?'Premium':'Gold');
@@ -1028,7 +1044,7 @@ const FEED=!DEMO?[]:[[3,'Lucas Ramos','subiu 3 anúncios na Estilo Capri',30,'h�
 function vEquipe(){const H=hoje(),rk=tmRank(),dv=S.tv||DU||1,sv=tmStat(dv),pos=rk.findIndex(x=>x.d===dv),tn=lvl(TNIV,sv.xp),canEd=USER.a||USER.d===dv,left=H.dm-H.dia,mes=H.mes[0].toUpperCase()+H.mes.slice(1),a=sv.a,pr=a?prodDe(a):0;
  const aux=EQP.filter(m=>!m.g).map(m=>({...m,pr:prodDe(m),pts:ptsDe(m)})).sort((x,y)=>b2(y)-b2(x));function b2(m){return m.pts}
  const ges=EQP.filter(m=>m.g).map(m=>({...m,c:cart(m.d)})).sort((x,y)=>rt(y.c.fat,y.c.meta)-rt(x.c.fat,x.c.meta));
- const mvpA=aux[0],mvpG=ges[0],mvpS=aux.slice().sort((x,y)=>y.seq-x.seq)[0];
+ const vz0={n:'—',pts:0,seq:0,c:{fat:0,meta:0}},mvpA=aux[0]||vz0,mvpG=ges[0]||vz0,mvpS=aux.slice().sort((x,y)=>y.seq-x.seq)[0]||vz0;
  const ord=[rk[1],rk[0],rk[2]],ph=[96,128,76];
  const atD=S.an.filter(x=>dupDe(x.loja)==='Dupla '+dv&&x.col!=='fim'),atr=atD.filter(x=>x.prazo&&diff(x.prazo)<0).length;
  const lj=LJ.filter(l=>l.d===dv),bat=lj.filter(l=>l.fat>=l.meta).length;
@@ -1106,13 +1122,13 @@ function topbar(){const T=navTree(),t=S.tela;
   const act=grpAtv(g),op=S.dd===g.k,tot=g.items.reduce((s,x)=>s+x.n,0);
   return `<div class="nvg ${op?'open':''}" data-g="${g.k}"><button class="nvl ${act?'on':''}" aria-haspopup="true" aria-expanded="${op}" onclick="togD('${g.k}')"><span class="gic">${ic(g.i)}</span><span>${g.l}</span>${nbg(tot)}<span class="cv">${ic('back','s')}</span></button><div class="tdd" role="menu">${g.items.map(x=>`<button role="menuitem" class="tdi ${t===x.k?'on':''}" onclick="goM('${x.k}')"><span class="gic">${ic(x.i)}</span><span>${x.l}</span>${nbg(x.n,x.hot)}</button>`).join('')}</div></div>`}).join('');
  return `<header class="tb"><div class="brand"><img src="${ICON}" alt=""><span>ModaElite</span></div><button class="ib hbg" aria-label="Abrir menu" aria-expanded="${!!S.mob}" onclick="mobT()">${ic(S.mob?'x':'list')}</button><nav class="tn" aria-label="Menu principal">${nav}</nav>
- <div class="tr"><button class="ib" aria-label="Alternar tema" title="Alternar tema" onclick="S.tema=S.tema==='escuro'?'claro':'escuro';save();render()">${ic(S.tema==='escuro'?'sun':'moon')}</button><div class="av" title="${esc(USER.nome)}">${S.foto?`<img src="${S.foto}" alt="">`:esc(USER.nome[0])}</div><div class="tme"><b style="font-weight:600;display:block">${esc(USER.nome)}</b><span class="mu sm">${USER.papel}</span></div><button class="ib" aria-label="Sair" onclick="S.logado=false;S.mob=false;save();render()">${ic('out')}</button></div></header>`}
+ <div class="tr"><button class="ib" aria-label="Alternar tema" title="Alternar tema" onclick="S.tema=S.tema==='escuro'?'claro':'escuro';save();render()">${ic(S.tema==='escuro'?'sun':'moon')}</button><div class="av" title="${esc(USER.nome)}">${S.foto?`<img src="${S.foto}" alt="">`:esc(USER.nome[0])}</div><div class="tme"><b style="font-weight:600;display:block">${esc(USER.nome)}</b><span class="mu sm">${USER.papel}</span></div><button class="ib" aria-label="Sair" onclick="sair()">${ic('out')}</button></div></header>`}
 function side(){if(S.menu==='superior')return topbar();const rail=!!S.rail;
  return `<aside><div class="brand"><img src="${ICON}" alt=""><span class="gl">ModaElite</span><button class="ib hbg" aria-label="Abrir menu" aria-expanded="${!!S.mob}" onclick="mobT()">${ic(S.mob?'x':'list')}</button></div>
  ${menuG()}<div class="sp"></div>
  <button class="ni" onclick="S.tema=S.tema==='escuro'?'claro':'escuro';save();render()" title="Alternar tema">${ic(S.tema==='escuro'?'sun':'moon')}<span class="gl">Tema ${S.tema==='escuro'?'claro':'escuro'}</span></button>
  <button class="ni rb" onclick="railT()" aria-pressed="${rail}" title="${rail?'Expandir menu':'Recolher menu'}"><span style="display:inline-flex;transform:rotate(${rail?180:0}deg)">${ic('back')}</span><span class="gl">${rail?'Expandir menu':'Recolher menu'}</span></button>
- <div class="me"><div class="av">${S.foto?`<img src="${S.foto}" alt="">`:esc(USER.nome[0])}</div><div class="gl" style="min-width:0"><b style="font-weight:600;display:block">${esc(USER.nome)}</b><span class="mu sm">${USER.papel}${USER.c?'':' · '+USER.dupla}${USER.apoio?' · apoio geral':''}</span></div><button class="ib" style="width:34px;height:34px" aria-label="Sair" onclick="S.logado=false;S.mob=false;save();render()">${ic('out')}</button></div></aside>`}
+ <div class="me"><div class="av">${S.foto?`<img src="${S.foto}" alt="">`:esc(USER.nome[0])}</div><div class="gl" style="min-width:0"><b style="font-weight:600;display:block">${esc(USER.nome)}</b><span class="mu sm">${USER.papel}${USER.c?'':' · '+USER.dupla}${USER.apoio?' · apoio geral':''}</span></div><button class="ib" style="width:34px;height:34px" aria-label="Sair" onclick="sair()">${ic('out')}</button></div></aside>`}
 /* ===== Comercial: CRM de leads ===== */
 const CE=[['novo','Novo lead'],['contato','Contato feito'],['agend','Reunião agendada'],['real','Reunião realizada'],['prop','Proposta enviada'],['neg','Negociação'],['ganho','Ganho'],['perdido','Perdido']];
 const CE_COR={novo:'#9CA3AF',contato:'#60A5FA',agend:'#A78BFA',real:'#2DD4BF',prop:'#FFC21A',neg:'#FB923C',ganho:'#4ADE80',perdido:'#F87171'};
@@ -1123,7 +1139,7 @@ const CITP=['Ligação','WhatsApp','E-mail','Reunião','Nota'];
 const CRTP=['Diagnóstico','Apresentação da proposta','Fechamento','Acompanhamento'];
 const CCAN=[['shopee','Shopee'],['ml','Mercado Livre'],['tiktok','TikTok Shop'],['shein','Shein']];
 const CPRC={Gold:2900,Premium:4300};
-const CUSR=['Larissa Prado','Andreza Buzzi'];
+const CUSR=DEMO?['Larissa Prado','Andreza Buzzi']:['Letícia Matos','Andreza Buzzi'];
 const eN=k=>(CE.find(x=>x[0]===k)||[0,k])[1];
 const lead=id=>S.crm.leads.find(x=>x.id===id);
 const ativoL=l=>l.etapa!=='ganho'&&l.etapa!=='perdido';
@@ -1878,16 +1894,19 @@ function modalHist(){const o=OB();if(!o)return '';const hcorpo=histCorpo(o);cons
 function setPlano(v){const l=LJ.find(x=>x.n===S.cL);l.pl=v;S.cfg.pl[l.n]=v;save();render();toast(l.n+' agora é plano '+v)}
 function setDupla(d){const l=LJ.find(x=>x.n===S.cL);l.d=d;S.cfg.d[l.n]=d;save();render();toast(l.n+' passou para a Dupla '+d)}
 function setFin(n,v){const l=LJ.find(x=>x.n===n);l.fin=v;S.cfg.fin[n]=v;save();render()}
-function setU(n,k,v){const m=EQP.find(x=>x.n===n);m[k]=v;S.cfg.u[n]=Object.assign(S.cfg.u[n]||{},{[k]:v});if(k==='d'){const e=EQ.find(x=>x[0]===n);if(e)e[1]='Dupla '+v}save();render()}
+async function setU(n,k,v){const m=EQP.find(x=>x.n===n);if(sb&&m.uid){const bk=m[k];m[k]=v;const r=await admUsr({acao:'salvar',id:m.uid,nome:m.n,usuario:m.u,perfil:m.perf,dupla:m.d,apoio_geral:!!m.ap,ativo:m.ativo!==false});if(r.erro){m[k]=bk;toast(r.erro);render();return}if(k==='ap')m.p=v?'Auxiliar · apoio geral':'Auxiliar';render();toast('Alteração salva');return}
+ m[k]=v;S.cfg.u[n]=Object.assign(S.cfg.u[n]||{},{[k]:v});if(k==='d'){const e=EQ.find(x=>x[0]===n);if(e)e[1]='Dupla '+v}save();render()}
 let NU=null;
 function abreNovoUsr(){NU={n:'',u:'',p:'aux',d:1,ap:false};S.modal='novousr';render()}
 function modalNovoUsr(){const n=NU;return `<div class="ov2 c" onclick="if(event.target===this){S.modal=null;render()}"><div class="mdl" role="dialog" aria-label="Novo usuário"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Novo usuário</h2><button class="ib" aria-label="Fechar" onclick="S.modal=null;render()">${ic('x')}</button></div>
  <label class="f" for="un">Nome completo</label><input class="in" id="un" value="${esc(n.n)}" oninput="NU.n=this.value">
  <label class="f" for="uu">Usuário de acesso</label><input class="in" id="uu" placeholder="ex.: nome.sobrenome" value="${esc(n.u)}" oninput="NU.u=this.value">
- <div class="row2"><div><label class="f" for="up">Papel</label><select class="in" id="up" onchange="NU.p=this.value;render()"><option value="aux" ${n.p==='aux'?'selected':''}>Auxiliar</option><option value="ges" ${n.p==='ges'?'selected':''}>Gestor de contas</option></select></div><div><label class="f" for="ud">Dupla</label><select class="in" id="ud" onchange="NU.d=+this.value">${[1,2,3].map(d=>`<option value="${d}" ${n.d===d?'selected':''}>Dupla ${d}</option>`).join('')}</select></div></div>
+ <div class="row2"><div><label class="f" for="up">Papel</label><select class="in" id="up" onchange="NU.p=this.value;render()"><option value="aux" ${n.p==='aux'?'selected':''}>Auxiliar</option><option value="ges" ${n.p==='ges'?'selected':''}>Gestor de contas</option>${sb?`<option value="com" ${n.p==='com'?'selected':''}>Comercial</option><option value="adm" ${n.p==='adm'?'selected':''}>Admin</option>`:''}</select></div><div><label class="f" for="ud">Dupla</label><select class="in" id="ud" ${n.p==='com'||n.p==='adm'?'disabled':''} onchange="NU.d=+this.value">${[1,2,3].map(d=>`<option value="${d}" ${n.d===d?'selected':''}>Dupla ${d}</option>`).join('')}</select></div></div>
+ ${sb?`<label class="f" for="us2">Senha inicial</label><input class="in" id="us2" type="text" autocomplete="off" placeholder="Mínimo 6 caracteres. A pessoa troca no primeiro acesso." value="${esc(n.s||'')}" oninput="NU.s=this.value">`:''}
  ${n.p==='aux'?`<label class="f">Apoio geral</label><button class="chip ${n.ap?'on':''}" onclick="NU.ap=!NU.ap;render()">${n.ap?'Ligado':'Desligado'}</button>`:''}
  <div class="err" id="cerr"></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn" onclick="S.modal=null;render()">Cancelar</button><button class="btn go" onclick="criarUsr()">Criar usuário</button></div></div></div>`}
-function criarUsr(){const n=NU.n.trim();if(n.length<3){$('#cerr').textContent='Informe o nome completo.';return}if(EQP.some(m=>m.n.toLowerCase()===n.toLowerCase())){$('#cerr').textContent='Já existe alguém com esse nome.';return}if(NU.u.trim().length<3){$('#cerr').textContent='Informe o usuário de acesso.';return}
+async function criarUsr(){const n=NU.n.trim();if(n.length<3){$('#cerr').textContent='Informe o nome completo.';return}if(EQP.some(m=>m.n.toLowerCase()===n.toLowerCase())){$('#cerr').textContent='Já existe alguém com esse nome.';return}if(NU.u.trim().length<3){$('#cerr').textContent='Informe o usuário de acesso.';return}
+ if(sb){if((NU.s||'').length<6){$('#cerr').textContent='Defina uma senha inicial com pelo menos 6 caracteres.';return}const pf={aux:'auxiliar',ges:'gestor',com:'comercial',adm:'admin'}[NU.p],ud=NU.u.trim().toLowerCase();$('#cerr').textContent='Criando…';const r=await admUsr({acao:'salvar',nome:n,usuario:ud,senha:NU.s,perfil:pf,dupla:pf==='auxiliar'||pf==='gestor'?NU.d:null,apoio_geral:pf==='auxiliar'&&NU.ap,ativo:true});if(r.erro){$('#cerr').textContent=r.erro;return}await loadEquipe();S.modal=null;save();render();toast(n+' já pode entrar com o usuário '+ud);return}
  const m=NU.p==='ges'?{n,p:'Gestor de contas',d:NU.d,g:1}:{n,p:NU.ap?'Auxiliar · apoio geral':'Auxiliar',d:NU.d,base:0,meta:40,seq:0,dev:0,ap:NU.ap};
  EQP.push(m);EQ.push([n,'Dupla '+NU.d]);S.cfg.novos.push({...m});S.modal=null;save();render();toast(n+' foi adicionado(a) à Dupla '+NU.d)}
 
@@ -2079,18 +2098,22 @@ function vLogin(){return `<div class="lg"><div><img class="l" src="${ICON}" alt=
 <label class="f" for="us">Usuário</label><input class="in" id="us" autocomplete="username" placeholder="Seu usuário">
 <label class="f" for="se">Senha</label><input class="in" id="se" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()">
 <div class="err" id="le"></div><button class="btn go" style="width:100%;margin-top:16px" onclick="entrar()">Entrar</button>
-<p class="mu sm" style="text-align:center;margin-top:24px">Versão de demonstração. Usuários de teste: <b style="font-weight:600;color:var(--tx)">auxiliar</b>, <b style="font-weight:600;color:var(--tx)">gestor</b>, <b style="font-weight:600;color:var(--tx)">admin</b> ou <b style="font-weight:600;color:var(--tx)">comercial</b> · senha <b style="font-weight:600;color:var(--tx)">123456</b>.</p></div></div>`}
-function entrar(){const u=$('#us').value.trim().toLowerCase(),sn=$('#se').value,e=$('#le');if(!u||!sn){e.textContent='Digite o usuário e a senha.';return}
-  if(!PERFS[u]||sn!=='123456'){e.textContent='Usuário ou senha incorretos.';return}
- setUser(u);S.logado=true;S.tela=USER.c?'com':USER.a?'visao':USER.g?'carteira':'painel';S.mob=false;S.ogT=null;ENT=true;S.f=defF();S.aberto=null;save();render()}
+${DEMO?`<p class="mu sm" style="text-align:center;margin-top:24px">Versão de demonstração. Usuários de teste: <b style="font-weight:600;color:var(--tx)">auxiliar</b>, <b style="font-weight:600;color:var(--tx)">gestor</b>, <b style="font-weight:600;color:var(--tx)">admin</b> ou <b style="font-weight:600;color:var(--tx)">comercial</b> · senha <b style="font-weight:600;color:var(--tx)">123456</b>.</p>`:''}</div></div>`}
+async function entrar(){const u=$('#us').value.trim().toLowerCase(),sn=$('#se').value,e=$('#le');if(!u||!sn){e.textContent='Digite o usuário e a senha.';return}
+ if(sb){e.textContent='Entrando…';const{data,error}=await sb.auth.signInWithPassword({email:u+SBDOM,password:sn});if(error||!data.user){e.textContent='Usuário ou senha incorretos.';return}
+  if(!await carregaPerfil(data.user.id)){await sb.auth.signOut();e.textContent='Usuário desativado ou sem perfil.';return}}
+ else{if(!PERFS[u]||sn!==PW[u]){e.textContent='Usuário ou senha incorretos.';return}setUser(u)}
+ S.logado=true;S.tela=USER.c?'com':USER.a?'visao':USER.g?'carteira':'painel';S.mob=false;S.ogT=null;ENT=true;S.f=defF();S.aberto=null;save();render()}
 function vPerfil(){return `<div class="hd"><div><h1>Meu perfil</h1></div></div><div style="max-width:520px"><div style="display:flex;align-items:center;gap:18px;margin-bottom:8px"><div class="av" style="width:84px;height:84px;font-size:32px">${S.foto?`<img src="${S.foto}" alt="">`:esc(USER.nome[0])}</div><div><b style="font-weight:600;font-size:18px">${esc(USER.nome)}</b><div class="mu sm">${USER.papel} · ${USER.dupla}</div><button class="link sm" onclick="fotoPerfil()">Trocar foto</button></div></div>
- ${USER.c?'':`<div class="sum"><span>Apoio geral</span><span>${USER.apoio?'Ligado':'Desligado'} <span class="mu sm">(definido pelo admin)</span></span></div>`}<div class="sum"><span>${USER.a?'Acesso':USER.c?'Acesso':USER.g?'Auxiliar da dupla':'Gestora da dupla'}</span><span>${USER.a?'Total, todas as duplas':USER.c?'Leads, reuniões e contatos':USER.g?'Rafael Lima':'Mariana Costa'}</span></div>
+ ${USER.c?'':`<div class="sum"><span>Apoio geral</span><span>${USER.apoio?'Ligado':'Desligado'} <span class="mu sm">(definido pelo admin)</span></span></div>`}<div class="sum"><span>${USER.a?'Acesso':USER.c?'Acesso':USER.g?'Auxiliar da dupla':'Gestora da dupla'}</span><span>${USER.a?'Total, todas as duplas':USER.c?'Leads, reuniões e contatos':(EQP.find(m=>m.d===USER.d&&!!m.g!==!!USER.g)||{n:'Não definido'}).n}</span></div>
  <div class="hl"><i></i><img src="${ICON}" alt=""><i></i></div><h2>Menu de navegação</h2><p class="mu sm" style="margin:4px 0 0">Escolha onde o menu fica. A escolha vale para o seu usuário neste navegador.</p><div class="cb" style="grid-template-columns:repeat(2,1fr);margin-top:10px">${[['lateral','Menu lateral','Barra à esquerda, com grupos que abrem e fecham.'],['superior','Menu superior','Barra no topo, com listas que abrem ao clicar.']].map(([k,t,d])=>`<button class="${(S.menu||'lateral')===k?'on':''}" aria-pressed="${(S.menu||'lateral')===k}" onclick="setMenu('${k}')"><b style="font-weight:600">${t}</b><span class="mu sm" style="display:block;margin-top:4px;font-weight:400">${d}</span></button>`).join('')}</div><div class="hl"><i></i><img src="${ICON}" alt=""><i></i></div><h2>Alterar senha</h2>
  <label class="f" for="s1">Nova senha</label><input class="in" id="s1" type="password" autocomplete="new-password"><label class="f" for="s2">Repita a nova senha</label><input class="in" id="s2" type="password" autocomplete="new-password"><div class="err" id="pe"></div><button class="btn" style="margin-top:14px" onclick="trocaSenha()">Salvar nova senha</button>
  <p class="mu sm" style="margin-top:20px">Nome, e-mail e perfil são alterados só pelo admin.</p></div>`}
 function fotoPerfil(){const fp=$('#fp');fp.onchange=async()=>{const f=fp.files[0];if(!f)return;S.foto=await redu(f,240);fp.value='';save();render()};fp.click()}
 function redu(file,max){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.src=r.result};r.readAsDataURL(file)})}
-function trocaSenha(){const a=$('#s1').value,b=$('#s2').value,e=$('#pe');if(a.length<8){e.textContent='Use pelo menos 8 caracteres.';return}if(a!==b){e.textContent='As senhas não são iguais.';return}e.textContent='';$('#s1').value='';$('#s2').value='';toast('Senha alterada')}
+async function trocaSenha(){const a=$('#s1').value,b=$('#s2').value,e=$('#pe');if(a.length<6){e.textContent='Use pelo menos 6 caracteres.';return}if(a!==b){e.textContent='As senhas não são iguais.';return}
+ if(sb){const{error}=await sb.auth.updateUser({password:a});if(error){e.textContent='Não foi possível trocar a senha. Entre de novo e tente outra vez.';return}}
+ e.textContent='';$('#s1').value='';$('#s2').value='';toast('Senha alterada')}
 
 function render(){if(!S.ym)S.ym=curYM();document.documentElement.dataset.tema=S.tema;document.documentElement.dataset.perfil='g';const a=$('#app');
  const sb=$('.board')?.scrollLeft||0,dw=$('.dwb')?.scrollTop||0,eb=$('.eb')?.scrollTop||0,cols=[...document.querySelectorAll('.cl')].map(x=>x.scrollTop);
