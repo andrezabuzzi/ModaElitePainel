@@ -118,6 +118,29 @@ td input:focus{border-color:var(--go)}
 .link{color:var(--gt);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:no-preference){.btn,.chip,.row{transition:background .15s,border-color .15s}}
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+.nl,nav.bar .dsk{display:none}
+@media(min-width:600px){#app{max-width:640px}nav.bar{max-width:640px}}
+@media(min-width:960px){
+ #app.in{max-width:none;border:0;padding:0 40px 56px 300px}
+ #app.in .wrap{max-width:780px;margin:0 auto}
+ #app.in nav.bar{left:0;top:0;bottom:0;transform:none;width:260px;max-width:none;border-top:0;border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:24px 14px;background:var(--bg);backdrop-filter:none}
+ #app.in nav.bar button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:12px 14px;border-radius:12px;text-align:left}
+ #app.in nav.bar button:hover{background:var(--sf2)}
+ #app.in nav.bar button.on{background:var(--sf2)}
+ #app.in nav.bar .dot{position:static;margin-left:auto}
+ #app.in nav.bar .plus{width:auto;height:auto;background:none;color:inherit;margin:0;display:inline-flex}
+ #app.in nav.bar .nl{display:inline}
+ #app.in nav.bar button.cta{background:var(--go);color:var(--on);margin:10px 0 14px;justify-content:center}
+ #app.in nav.bar button.cta:hover{filter:brightness(1.05);background:var(--go)}
+ #app.in nav.bar .dsk{display:flex}
+ #app.in nav.bar .bn{display:flex;align-items:center;gap:10px;padding:2px 14px 18px;font-family:'Sora',system-ui,sans-serif;font-weight:600;font-size:18px}
+ #app.in nav.bar .bn img{width:30px;height:30px;object-fit:contain}
+ #app.in .top .brand{visibility:hidden}
+ #app.in .cal{max-width:520px}
+ #app.in .ph{max-width:520px}
+ .toast{bottom:32px}
+}
 </style>
 </head>
 <body>
@@ -192,7 +215,7 @@ const hl=`<div class="hl"><i></i><img src="${ICON}" alt=""><i></i></div>`;
 function thumb(p){return `<div class="th">${p.fotos&&p.fotos[0]?`<img src="${p.fotos[0]}" alt="">`:esc(p.nome[0])}</div>`}
 function tag(s){const l=ST.find(x=>x[0]===s)[1];return `<span class="tag ${s==='publicado'?'p':s==='revisao'?'r':''}">${l}</span>`}
 function nav(){const np=npT();const it=[['inicio','home','Início'],['produtos','bag','Produtos'],['novo','plus',''],['desempenho','chart','Desempenho'],['pendencias','bell','Pendências']];
- return `<nav class="bar">${it.map(([t,i,l])=>t==='novo'?`<button aria-label="Novo produto" onclick="novo()"><span class="plus">${ic('plus')}</span></button>`:`<button class="${S.tela===t?'on':''}" onclick="go('${t}')">${ic(i)}${l}${t==='pendencias'&&np?'<span class="dot"></span>':''}</button>`).join('')}</nav>`}
+ return `<nav class="bar"><div class="bn dsk"><img src="${ICON}" alt="">ModaElite</div>${it.map(([t,i,l])=>t==='novo'?`<button class="cta" aria-label="Novo produto" onclick="novo()"><span class="plus">${ic('plus')}</span><span class="nl">Novo produto</span></button>`:`<button class="${S.tela===t?'on':''}" onclick="go('${t}')">${ic(i)}${l}${t==='pendencias'&&np?'<span class="dot"></span>':''}</button>`).join('')}<button class="dsk ${S.tela==='perfil'||S.tela==='conta'?'on':''}" onclick="go('perfil')">${ic('user')}Perfil</button><button class="dsk ${S.tela==='reunioes'?'on':''}" onclick="go('reunioes')">${ic('cal')}Reuniões</button></nav>`}
 function novo(){S.rasc={nome:'',cat:'',custo:0,cores:[],tams:[],med:{},fotos:[],obs:''};S.passo=0;go('novo')}
 
 function vLogin(){return `<div class="lg"><img src="${ICON}" alt="ModaElite"><h1 style="text-align:center">Bem-vinda de volta</h1><p class="mu" style="text-align:center">Acesse a sua loja na ModaElite</p>
@@ -217,7 +240,7 @@ function vInicio(){const n=S.produtos.length+(DEMO?0:TA.length),pub=S.produtos.f
  <div class="g2"><button class="tile ${np?'hot':''}" onclick="go('pendencias')"><span class="gk ${np?'go':''}">${ic('bell')}</span><span><b>${np?np+(np>1?' pedidos':' pedido'):'Tudo em dia'}</b><span class="mu sm">${np?'Toque para responder':'Sem pedidos do time'}</span></span></button>
  <button class="tile" onclick="go('reunioes')"><span class="gk">${ic('cal')}</span><span><b>${r?r.hora:'—'}</b><span class="mu sm">${r?dExt(pdate(r.data)):'Sem reunião marcada'}</span></span></button></div>
  <div class="sec"><h2>Trilha dos produtos</h2><button class="link sm" onclick="go('produtos')">Ver todos</button></div>
- <div class="gc" style="margin-top:10px;padding:10px 16px">${n?S.produtos.slice().reverse().slice(0,4).map(p=>`<button class="pt" onclick="go('produto',${p.id})"><span style="min-width:0"><b style="font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.nome)}</b><span class="mu sm">${esc(p.cat)}</span></span>${tag(p.status)}<span class="pseg">${segP(p)}</span></button>`).join(''):`<div class="empty"><img src="${ICON}" alt=""><h2>Cadastre o primeiro produto</h2></div>`}</div>
+ <div class="gc" style="margin-top:10px;padding:10px 16px">${S.produtos.length?S.produtos.slice().reverse().slice(0,4).map(p=>`<button class="pt" onclick="go('produto',${p.id})"><span style="min-width:0"><b style="font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.nome)}</b><span class="mu sm">${esc(p.cat)}</span></span>${tag(p.status)}<span class="pseg">${segP(p)}</span></button>`).join(''):`<div class="empty"><img src="${ICON}" alt=""><h2>Cadastre o primeiro produto</h2></div>`}</div>
  <div style="margin-top:18px"><button class="btn go" onclick="novo()">${ic('plus')} Cadastrar novo produto</button></div>${nav()}`}
 const FN={uni:'Unitário',kit:'Kits',combo:'Combos'};
 function combosAv(){const r=[];S.produtos.forEach(p=>p.trilha.combo.forEach(c=>{if(c.cli==null)r.push({p,c})}));return r}
@@ -408,9 +431,9 @@ async function enviaPedido(){pedD=$('#pd').value;pedO=$('#po').value;pedA=$('#pa
  if(!DEMO){e.textContent='Enviando…';const{error}=await sb.rpc('pedir_reuniao',{p_data:pedD,p_hora:pedH,p_msg:pedA});if(error){e.textContent='Não foi possível enviar. Tente de novo.';return}await carregaTime()}else(S.reun=S.reun||[]).push({id:'p'+Date.now(),data:pedD,hora:pedH,titulo:pedA,tipo:'Online',com:TIME[0].n,st:'aguardando'});const d=pdate(pedD);calY=d.getFullYear();calM=d.getMonth();calSel=pedD;pedirAberto=false;pedD='';pedH='';pedO='';save();render();toast('Pedido enviado. O time confirma em breve.')}
 
 function render(){tema();const a=$('#app');
- if(!S.logado){a.innerHTML=vLogin();return}
+ if(!S.logado){a.className='';a.innerHTML=vLogin();return}
  const m={inicio:vInicio,produtos:vProdutos,produto:vProduto,pendencias:vPend,desempenho:vDesempenho,perfil:vPerfil,conta:vConta,plano:DEMO?vPlano:()=>vBreve('Meu plano','Os detalhes do seu plano aparecem aqui em breve.'),faturas:DEMO?vFaturas:()=>vBreve('Faturas','Suas faturas aparecem aqui em breve.'),time:DEMO?vTime:()=>vBreve('Meu time','Quem cuida da sua loja aparece aqui em breve.'),reunioes:vReunioes,novo:vNovo};
- a.innerHTML=(m[S.tela]||vInicio)();}
+ a.innerHTML=(m[S.tela]||vInicio)();a.className='in';const nv=a.querySelector('nav.bar'),w=document.createElement('div');w.className='wrap';[...a.childNodes].forEach(n=>{if(n!==nv)w.appendChild(n)});a.insertBefore(w,nv||null)}
 if(S.tela==='novo'&&!S.rasc)S.tela='inicio';
 if(!DEMO){S.logado=false;try{S.tema=localStorage.getItem('modaelite_tema')||S.tema}catch(e){}
  if(sb){sb.auth.getSession().then(async({data})=>{if(data.session&&await carregaCliente(data.session.user)){S.logado=true;S.tela='inicio';render()}});
