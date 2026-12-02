@@ -655,12 +655,30 @@ async function syEnvios(){if(!sb||!SY.ready||USER.c)return false;let ch=false;
  try{const{data,error}=await sb.from('itens').select('id').eq('colecao','envios');if(error||!data)return false;
   for(const r of data){const{data:g,error:e2}=await sb.from('itens').delete().eq('colecao','envios').eq('id',r.id).select('id,dados,cliente,dupla');if(e2||!g||!g.length)continue;recebeEnvio(g[0]);ch=true}}catch(e){return false}
  return ch}
+// Pré-cadastros da landing page (modaelite.online): ficam na tabela leads com origem "site" e etapa "novo".
+// Admin e comercial puxam, criam o lead no CRM em "Novo lead" e marcam a linha como "importado" (não apaga).
+async function syLeadsSite(){if(!sb||!SY.ready||!(USER.a||USER.c)||!S.crm||!Array.isArray(S.crm.leads))return false;let ch=false;
+ try{const{data,error}=await sb.from('leads').select('id').eq('etapa','novo').eq('dados->>origem','site').limit(50);if(error||!data)return false;
+  for(const r of data){const{data:g,error:e2}=await sb.from('leads').update({etapa:'importado',atualizado_em:new Date().toISOString()}).eq('id',r.id).eq('etapa','novo').select('id,dados,criado_em');if(e2||!g||!g.length)continue;if(recebeLeadSite(g[0]))ch=true}}catch(e){return false}
+ if(ch)save();return ch}
+function recebeLeadSite(g){const d=g.dados||{},sid='site-'+g.id;if(S.crm.leads.some(l=>l.site===g.id||l.id===sid))return false;
+ const can=Array.isArray(d.canais)?d.canais.map(String):[],has=t=>can.includes(t),out=can.filter(t=>!['Mercado Livre','Shopee','TikTok Shop'].includes(t));
+ const w=String(d.whatsapp||'').replace(/\D/g,''),tel=w.length===11?`(${w.slice(0,2)}) ${w.slice(2,7)}-${w.slice(7)}`:w.length===10?`(${w.slice(0,2)}) ${w.slice(2,6)}-${w.slice(6)}`:w;
+ const fx=String(d.faturamento||''),FX={'R$ 30 mil a 100 mil':30000,'R$ 100 mil a 300 mil':100000,'R$ 300 mil a 1 milhão':300000,'Acima de R$ 1 milhão':1000000};
+ const q=Date.parse(g.criado_em)||Date.now(),emp=String(d.empresa||'').trim()||'Loja sem nome',pess=String(d.nome||'').trim();
+ const obs=['Pré-cadastro feito no site (análise gratuita).',fx?'Faturamento mensal informado: '+fx+'.':'',out.length?'Outros canais: '+out.join(', ')+'.':''].filter(Boolean).join(' ');
+ const comer=(OUTROS||[]).filter(o=>o.perfil==='comercial'&&o.ativo!==false).map(o=>o.nome),resp=comer[0]||CUSR[0];
+ const l={id:sid,site:g.id,n:emp,pess,tel,email:'',insta:'',cid:'',orig:'Site',etapa:'novo',int:'morno',pl:'',val:0,fat:FX[fx]||0,canais:{shopee:has('Shopee'),ml:has('Mercado Livre'),tiktok:has('TikTok Shop'),shein:false},ints:[],obj:'',obs,resp,criado:q,prox:{data:mais(0),txt:'Chamar no WhatsApp para agendar a análise gratuita'},hist:[{id:uid(),t:'Nota',txt:'Lead criado pelo pré-cadastro do site'+(fx?' · faturamento: '+fx:'')+'.',q,por:'Site'}],reu:[],perda:'',conv:''};
+ S.crm.leads.unshift(l);
+ [...new Set([resp,...comer,...CUSR])].forEach(n=>notif(n,'lead',null,{msg:'fez o pré-cadastro no site para a análise gratuita',lead:l.id,lnome:emp,por:pess||'Visitante do site'}));
+ if(USER.a||USER.c)S.nt.push({id:uid(),para:USER.nome,tipo:'lead',card:null,por:pess||'Visitante do site',q:Date.now(),st:'nova',lida:false,re:null,msg:'fez o pré-cadastro no site para a análise gratuita',lead:l.id,lnome:emp});
+ return true}
 function recebeEnvio(g){const d=g.dados||{},loja=g.cliente||'',id=Math.max(0,...S.prods.map(p=>p.id))+1,dp=g.dupla||(LJ.find(x=>x.n===loja)||{}).d;
  const cu=((+d.custo||0)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const p={id,loja,nome:String(d.nome||'Produto da cliente'),resp:null,criado:Date.now(),card:null,envio:g.id,nf:+d.nf||0,pre:{sku:d.sku||'',custo:cu,margem:d.margem||'',cores:Array.isArray(d.cores)?d.cores:[],corhex:d.corhex||{},tecido:String(d.tecido||''),tams:Array.isArray(d.tams)?d.tams:[],mcols:Array.isArray(d.mcols)?d.mcols:[],med:d.med||{},obs:d.obs||''},fases:{uni:{st:'and',a:[slot(),slot()]},kit:{st:'and',itens:[]},combo:{st:'and',itens:[]}}};
  const a=EQP.find(m=>!m.g&&!m.vaga&&m.d===dp);p.resp=a?a.n:null;S.prods.push(p);const c=novaCard(p);if(c){c.prazo=maisUt(5);c.form.custo=(+d.custo||0)/100;if(+d.margem>0)c.form.margem=+d.margem}save()}
 async function initSync(){if(!sb)return;SY.ready=false;SY.h={};SY.dh={};SY.t={};SY.dt={};['an','onb','prods','reu','nt'].forEach(c=>{S[c]=[]});
- const ch=await syPull(true);SY.ready=true;await syEnvios();rebuildLJ();syncSoon();clearInterval(SY.poll);SY.poll=setInterval(async()=>{if(!S.logado||document.hidden)return;const ev=await syEnvios();if(await syPull()||ev){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}},12000)}
+ const ch=await syPull(true);SY.ready=true;await syEnvios();if(await syLeadsSite())render();rebuildLJ();syncSoon();clearInterval(SY.poll);SY.poll=setInterval(async()=>{if(!S.logado||document.hidden)return;const ev=await syEnvios(),lv=await syLeadsSite();if(await syPull()||ev||lv){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}},12000)}
 function sair(){if(sb){clearInterval(SY.poll);SY.ready=false;sb.auth.signOut()}S.logado=false;S.mob=false;S.perfil=P0;save();render()}
 function setUser(p){USER=PERFS[p]||PERFS[P0];DU=USER.d;S.perfil=PERFS[p]?p:P0}
 const EQ=DEMO?[['Rafael Lima','Dupla 1'],['Camila Torres','Dupla 2'],['Mariana Costa','Dupla 1'],['Paulo Dias','Dupla 2']]:[['Nando','Dupla 1']];
