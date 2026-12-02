@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa · Método ELITE</title>
+<script>(function(){var t=new URLSearchParams(location.search).get("tema");if(t)document.documentElement.setAttribute("data-theme",t==="claro"?"light":"dark");if(new URLSearchParams(location.search).get("embed"))document.documentElement.setAttribute("data-embed","1")})();addEventListener("message",function(e){if(e.source!==window.parent)return;var d=e.data||{};if(d.tema)document.documentElement.setAttribute("data-theme",d.tema==="claro"?"light":"dark")});</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* Layout: mapa mental em tela cheia. Centro = Método ELITE; ramos = departamentos → fases → etapas → o que fazer e entregáveis. Arrastar, zoom e botões de navegação. */
+:root{
+  --bg:#F6F5F2; --grid:#E4E1D9; --surface:#FFFFFF; --surface-2:#EFEDE8; --line:#E4E1D9;
+  --fg:#16161A; --muted:#6B6860; --gold:#F2B300; --gold-soft:#FBEFC8; --gold-ink:#7A5200;
+  --root-bg:#16140F; --root-fg:#F5F2EA;
+  --d-com:#3F6FB0; --d-imp:#2F8A7E; --d-ges:#B08427; --d-adm:#B0506E; --d-dup:#4E8A3E;
+  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --f-text:"Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E0E10; --grid:#26262B; --surface:#17171A; --surface-2:#212126; --line:#2A2A2E;
+  --fg:#F4F2EC; --muted:#9A978F; --gold:#FFC21A; --gold-soft:#2E2610; --gold-ink:#FFC21A;
+  --root-bg:#FFC21A; --root-fg:#16140F;
+  --d-com:#7FA6DE; --d-imp:#5DBFB1; --d-ges:#D6B160; --d-adm:#DD8AA4; --d-dup:#8CC47A; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E0E10; --grid:#26262B; --surface:#17171A; --surface-2:#212126; --line:#2A2A2E;
+  --fg:#F4F2EC; --muted:#9A978F; --gold:#FFC21A; --gold-soft:#2E2610; --gold-ink:#FFC21A;
+  --root-bg:#FFC21A; --root-fg:#16140F;
+  --d-com:#7FA6DE; --d-imp:#5DBFB1; --d-ges:#D6B160; --d-adm:#DD8AA4; --d-dup:#8CC47A; color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+[data-embed] .ttl{display:none}
+[data-embed] .top{justify-content:flex-end}
+[data-embed] .hint{display:none}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-text);font-size:14px;line-height:1.45;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column}
+
+/* Barra superior */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--surface);position:relative;z-index:5}
+.ttl{display:flex;flex-direction:column;min-width:0}
+.ttl small{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink);font-weight:600}
+.ttl h1{font-family:var(--f-display);font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.grp button{border:0;background:none;padding:7px 11px;cursor:pointer;min-width:36px;font-weight:500;font-size:13px}
+.grp button+button{border-left:1px solid var(--line)}
+.grp button:hover{background:var(--surface-2)}
+.zl{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:42px;text-align:center;align-self:center}
+
+/* Tela do mapa */
+.canvas{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;touch-action:none;
+  background-color:var(--bg);background-image:radial-gradient(var(--grid) 1.2px,transparent 1.2px);background-size:22px 22px}
+.canvas.drag{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world.anim{transition:transform .4s cubic-bezier(.3,.7,.2,1)}
+svg.links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.lk{fill:none;stroke:var(--c);stroke-width:2;opacity:.55}
+.lk.l1{stroke-width:3.5;opacity:.75}
+
+/* Nós */
+.node{position:absolute;left:0;top:0;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:box-shadow .15s,border-color .15s;animation:pop .25s ease both}
+@keyframes pop{from{opacity:.0;transform:var(--t) scale(.96)}to{opacity:1;transform:var(--t)}}
+.node:hover{border-color:var(--c,var(--gold));box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.node .tg{position:absolute;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--surface);border:1.5px solid var(--c,var(--gold));display:grid;place-items:center;font-size:13px;line-height:1;font-weight:600;color:var(--c,var(--gold))}
+.node.r .tg{right:-11px} .node.l .tg{left:-11px}
+.node.open .tg{background:var(--c,var(--gold));color:var(--surface)}
+
+.n-root{background:var(--root-bg);color:var(--root-fg);border:0;border-radius:18px;padding:18px 22px;align-items:center;cursor:default;width:230px}
+.n-root small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;font-weight:600}
+.n-root b{font-family:var(--f-display);font-size:24px;font-weight:700;letter-spacing:-.01em}
+.n-root .ac{display:flex;gap:4px;margin-top:6px}
+.n-root .ac span{font-family:var(--f-display);font-weight:700;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;border:1px solid currentColor;font-size:13px;opacity:.9}
+.n-root .tx{font-size:11px;opacity:.7;margin-top:6px;text-align:center}
+
+.n-dept{width:200px;border:2px solid var(--c);padding:12px 16px}
+.n-dept b{font-family:var(--f-display);font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.n-dept b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.n-dept span{font-size:12px;color:var(--muted)}
+.n-dept em{font-style:normal;font-size:11px;color:var(--c);font-weight:600;margin-top:2px}
+
+.n-phase{width:176px;flex-direction:row;align-items:center;gap:10px;padding:9px 14px 9px 10px;border-radius:999px;background:var(--surface-2)}
+.n-phase .lt{font-family:var(--f-display);font-weight:700;font-size:18px;width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-ink)}
+.n-phase .lt.sm{font-size:10px;letter-spacing:.04em}
+.n-phase div{display:flex;flex-direction:column;min-width:0}
+.n-phase strong{font-family:var(--f-display);font-weight:600;font-size:13px;line-height:1.25}
+.n-phase span{font-size:11px;color:var(--muted)}
+
+.n-step{width:232px;border-left:4px solid var(--c);padding:9px 14px 10px}
+.n-step .k{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
+.n-step .k b{font-family:var(--f-display);font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+.n-step strong{font-size:13.5px;font-weight:600;line-height:1.3}
+.pill{font-size:10px;border-radius:999px;padding:1px 8px;background:var(--gold-soft);color:var(--gold-ink);align-self:flex-start;margin-top:2px}
+
+.n-det{width:310px;cursor:default;padding:14px 16px;gap:10px;border-style:dashed;border-color:var(--c)}
+.n-det p{margin:0;color:var(--muted);font-size:12.5px}
+.n-det h4{margin:0 0 5px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.n-det ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.n-det li{display:flex;gap:8px;align-items:flex-start}
+.n-det li::before{content:"";width:5px;height:5px;margin-top:7px;border-radius:50%;background:var(--muted);flex:none}
+.n-det .ent li::before{background:var(--gold);border-radius:1px;transform:rotate(45deg)}
+.n-det dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:12px;padding-top:9px;border-top:1px solid var(--line)}
+.n-det dt{color:var(--muted)} .n-det dd{margin:0}
+
+/* Legenda e dica */
+.hint{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 12px;max-width:calc(100% - 32px);z-index:3}
+.legend{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:6px;z-index:3;max-width:calc(100% - 32px);justify-content:flex-end}
+.legend button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
+.legend button:hover{border-color:var(--c)}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+@media (max-width:700px){.hint{display:none}}
+@media (prefers-reduced-motion:reduce){.world.anim{transition:none}.node{animation:none}}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="ttl"><small>ModaElite · processo de todo cliente</small><h1>Método ELITE</h1></div>
+    <div class="tools">
+      <div class="grp" role="group" aria-label="Mover o mapa">
+        <button id="b-l" title="Mover para a esquerda" aria-label="Mover para a esquerda">←</button>
+        <button id="b-u" title="Mover para cima" aria-label="Mover para cima">↑</button>
+        <button id="b-d" title="Mover para baixo" aria-label="Mover para baixo">↓</button>
+        <button id="b-r" title="Mover para a direita" aria-label="Mover para a direita">→</button>
+      </div>
+      <div class="grp" role="group" aria-label="Zoom">
+        <button id="b-zo" aria-label="Afastar">−</button>
+        <span class="zl" id="zl">100%</span>
+        <button id="b-zi" aria-label="Aproximar">+</button>
+      </div>
+      <div class="grp" role="group" aria-label="Organizar">
+        <button id="b-fit">Ver tudo</button>
+        <button id="b-open">Abrir etapas</button>
+        <button id="b-close">Recolher</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="canvas" id="cv" aria-label="Mapa mental do Método ELITE">
+    <div class="world" id="world"><svg class="links" id="links" width="1" height="1"></svg><div id="nodes"></div></div>
+    <div class="hint"><span>Clique para abrir ou fechar</span><span>Arraste para mover</span><span>Roda do mouse para zoom</span><span>Setas do teclado também movem</span></div>
+    <nav class="legend" id="legend" aria-label="Ir para departamento"></nav>
+  </main>
+</div>
+
+<script>
+const PH={
+ cap:{l:'→',n:'Captação',s:'Novo cliente em potencial'},
+ nc:{l:'✓',n:'Fechou · Novo cliente',s:'Cadastro e contrato'},
+ crm:{l:'↺',n:'Não fechou · CRM',s:'Acompanhar o lead'},
+ e1:{l:'E',n:'Estrutura',s:'Entender o negócio'},
+ l:{l:'L',n:'Leitura de mercado',s:'Objeções e oportunidades'},
+ i:{l:'I',n:'Estratégia inteligente',s:'Plano mês a mês'},
+ t:{l:'T',n:'Tração de vendas',s:'Unitário, kits e combos'},
+ e2:{l:'E',n:'Eficiência',s:'Margem e rentabilidade'}
+};
+const PORD=['cap','nc','crm','e1','l','i','t','e2'];
+const DP=[
+ {id:'com',n:'Comercial',s:'Venda e contrato',c:'--d-com',side:'l'},
+ {id:'imp',n:'Implantação',s:'Onboarding do cliente',c:'--d-imp',side:'l'},
+ {id:'ges',n:'Gestor',s:'Leitura e eficiência',c:'--d-ges',side:'r'},
+ {id:'adm',n:'Administração',s:'Andreza e Letícia',c:'--d-adm',side:'r'},
+ {id:'dup',n:'Dupla',s:'Gestor + auxiliar',c:'--d-dup',side:'r'}
+];
+const ST=[
+ {n:1,f:'cap',d:'com',t:'Mensagem no WhatsApp',r:'Chamar o lojista no WhatsApp e convidar para uma call de análise gratuita da loja.',fazer:['Enviar a mensagem de abordagem no WhatsApp','Oferecer a análise gratuita da loja','Agendar a call'],ent:['Call de análise agendada'],q:'Captação'},
+ {n:2,f:'cap',d:'com',t:'Call de análise gratuita',r:'Analisar a loja ao vivo, mostrar os principais pontos de melhoria e apresentar a proposta.',fazer:['Analisar anúncios, preços, reputação e canais','Mostrar os principais pontos de melhoria','Apresentar a ModaElite, o Método ELITE e a proposta'],ent:['Análise da loja apresentada','Decisão do cliente: fechou ou não fechou'],q:'Dia da call'},
+ {n:3,f:'nc',d:'com',t:'Contrato',r:'Cliente fechou: fazer o contrato e confirmar a assinatura.',fazer:['Fazer e enviar o contrato','Confirmar a assinatura'],ent:['Contrato assinado'],q:'Após fechar'},
+ {n:3,f:'nc',d:'com',t:'Cadastro no sistema',r:'Cadastrar o novo cliente no sistema.',fazer:['Cadastrar a loja e o responsável no sistema'],ent:['Cliente cadastrado'],q:'Após fechar'},
+ {n:6,f:'nc',d:'com',t:'Cadastro financeiro',r:'Registrar os dados de cobrança do cliente.',fazer:['Cadastrar plano, mensalidade e comissão','Cadastrar os dados de cobrança'],ent:['Cadastro financeiro feito'],q:'Após fechar'},
+ {n:4,f:'nc',d:'com',t:'Grupo do WhatsApp',r:'Criar o grupo de atendimento do cliente.',fazer:['Criar o grupo do WhatsApp','Adicionar o cliente e o time'],ent:['Grupo do cliente criado'],q:'Após fechar'},
+ {n:5,f:'nc',d:'com',t:'Definir a dupla',r:'Escolher a dupla (gestor + auxiliar) que vai atender o cliente.',fazer:['Ver a capacidade das duplas','Definir a dupla responsável','Passar o cliente para a implantação'],ent:['Dupla definida','Cliente na Implantação'],q:'Após fechar'},
+ {n:'R1',f:'crm',d:'com',t:'Registrar no CRM',r:'Cliente não fechou: entra no CRM para acompanhar a interatividade.',fazer:['Registrar o lead no CRM','Anotar o que foi conversado na call','Medir a interatividade do lead'],ent:['Lead registrado no CRM'],q:'Após a call'},
+ {n:'R2',f:'crm',d:'com',t:'Classificar o lead',r:'Definir o próximo passo com cada lead.',fazer:['Potencial cliente: seguir em contato','Sem interesse: encerrar o contato','Retomar depois: agendar novo contato'],ent:['Lead classificado','Data do próximo contato, quando houver'],q:'Contínuo'},
+ {n:4,f:'e1',d:'imp',t:'Entrevista de onboarding',r:'Entrevista completa para entender a estrutura do negócio.',fazer:['Número de colaboradores','Faturamento atual','ERP que usa','Catálogo de produtos','Alíquota de imposto','Como está o financeiro'],ent:['Ficha de estrutura do cliente','Pontos de atenção do negócio'],q:'Logo após o contrato',sis:'Implantação · etapa 1'},
+ {n:5,f:'e1',d:'imp',t:'Reunião de soluções e time',r:'Três dias depois da entrevista, apresentar as soluções, os primeiros passos e o time que vai atender o cliente.',fazer:['Mostrar as principais fragilidades encontradas','Apresentar a solução de precificação','Apresentar a solução de anúncios','Definir os primeiros passos','Apresentar a dupla (gestor e auxiliar)','Mostrar o cronograma dos próximos 6 meses'],ent:['Plano de primeiros passos','Fragilidades priorizadas','Cliente conhece a dupla','Cronograma de 6 meses'],q:'3 dias após a entrevista',sis:'Implantação · etapa 2'},
+ {n:6,f:'e1',d:'imp',t:'Implementação',r:'Depois do onboarding, montar toda a estrutura para o time atuar na conta do cliente.',fazer:['Liberar o sistema para o cliente','Liberar os usuários dos marketplaces para o time','Criar toda a estrutura para atuar na conta'],ent:['Cliente com acesso ao sistema','Acessos aos marketplaces liberados','Conta pronta para o time atuar'],q:'Após a reunião de soluções',sis:'Implantação · etapas 3 e 4'},
+ {n:7,f:'l',d:'ges',t:'Leitura do mercado',r:'Olhar para fora: concorrência e oportunidades do nicho.',fazer:['Mapear os principais concorrentes','Levantar o ticket médio dos produtos','Encontrar oportunidades dentro do nicho'],ent:['Mapa de concorrentes e ticket médio'],q:'Após a implantação'},
+ {n:8,f:'l',d:'ges',t:'Leitura da conta',r:'Olhar para dentro: saúde da conta e o que ainda não foi explorado.',fazer:['Checar a reputação','Checar as avaliações dos produtos','Checar a taxa de devolução','Ver o que o cliente ainda não realizou na conta'],ent:['Lista de objeções e oportunidades do cliente'],q:'Após a implantação'},
+ {n:9,f:'i',d:'adm',w:['ges'],t:'Estratégias mês a mês',r:'Andreza, Letícia e o gestor definem em grupo as estratégias de cada mês.',fazer:['Juntar estrutura e leitura de mercado','Definir as estratégias separadas por mês','Definir metas e investimento em Ads'],ent:['Plano de estratégias do mês (e dos 6 meses)'],q:'Todo mês',sis:'Estratégia · card da loja'},
+ {n:10,f:'i',d:'adm',w:['ges'],t:'Apresentação da solução ao time',r:'Chamar o time para apresentar a solução que será aplicada nesse cliente.',fazer:['Reunir a dupla','Explicar a estratégia e as prioridades','Alinhar responsabilidades'],ent:['Time alinhado com a solução do cliente'],q:'Todo mês'},
+ {n:11,f:'t',d:'dup',t:'Organizar no menu Operação',r:'Organizar a estratégia e os anúncios que vão subir.',fazer:['Lançar os produtos na trilha','Organizar o que sobe em cada fase','Seguir a precificação do card'],ent:['Produtos organizados na trilha'],q:'Início do mês',sis:'Operação · trilha de produtos'},
+ {n:12,f:'t',d:'dup',t:'Fase 1 · Unitário',r:'Subir o cadastro do produto unitário.',fazer:['Cadastrar o produto unitário','Subir 2 anúncios por produto'],ent:['2 anúncios do unitário por produto'],q:'Fase 1',sis:'Operação · trilha'},
+ {n:13,f:'t',d:'dup',t:'Fase 2 · Kits',r:'Criar kits do mesmo produto, conforme o comportamento no mercado.',fazer:['Criar kits de 2, 3, 4 ou mais unidades','Escolher as quantidades pelo comportamento do produto','Subir 2 anúncios por kit'],ent:['2 anúncios por kit'],q:'Fase 2',sis:'Operação · trilha'},
+ {n:14,f:'t',d:'dup',t:'Fase 3 · Combos',r:'Combinar produtos diferentes: A com B, B com C e assim por diante.',fazer:['Montar combos entre produtos','Enviar para aprovação da gestora e do cliente','Subir 2 anúncios por combo'],ent:['2 anúncios por combo'],q:'Fase 3',sis:'Operação · trilha'},
+ {n:15,f:'t',d:'dup',t:'Ads',r:'Trabalhar o Ads junto com as fases, com a estratégia definida.',fazer:['Ativar campanhas conforme a estratégia','Acompanhar investimento e retorno'],ent:['Campanhas ativas e acompanhadas'],q:'Em paralelo às fases'},
+ {n:16,f:'e2',d:'ges',w:['adm'],t:'Ferramentas financeiras',r:'Implementar ferramentas financeiras no negócio do cliente.',fazer:['Implementar controles financeiros','Acompanhar o checklist financeiro do card'],ent:['Ferramentas financeiras implantadas'],q:'Contínuo'},
+ {n:17,f:'e2',d:'ges',w:['adm'],t:'Margem e investimento em Ads',r:'Garantir margem saudável no fim do mês e controlar o investimento em Ads.',fazer:['Conferir a margem do mês','Controlar o investimento em Ads','Fazer melhorias para aumentar a rentabilidade'],ent:['Fechamento do mês com margem e Ads'],q:'Fim de cada mês'},
+ {n:18,f:'e2',d:'ges',w:['adm'],t:'Produtos e ticket médio',r:'Buscar produtos mais rentáveis e soluções para aumentar o ticket médio.',fazer:['Pesquisar produtos com margem melhor','Criar soluções e produtos para aumentar o ticket médio'],ent:['Sugestões de produtos e ações de ticket médio','Insumos para a estratégia do próximo mês'],q:'Todo mês'},
+ {n:19,f:'e2',d:'dup',t:'Seguir a precificação',r:'A dupla segue a precificação que já está definida no card.',fazer:['Usar o preço definido no card','Avisar o gestor quando o preço não fechar a margem'],ent:['Anúncios com o preço correto'],q:'Contínuo',sis:'Estratégia · card da loja'}
+];
+{let i=0; ST.forEach(s=>{ if(typeof s.n==='number') s.n=++i; });}
+const dpOf=id=>DP.find(d=>d.id===id);
+
+/* Árvore: raiz → departamento → fase → etapa → detalhe */
+const root={id:'root',type:'root',kids:[]};
+DP.forEach(d=>{
+  const dn={id:'d:'+d.id,type:'dept',d,side:d.side,kids:[]};
+  PORD.forEach(f=>{
+    const steps=ST.filter(s=>s.f===f&&(s.d===d.id||(s.w||[]).includes(d.id)));
+    if(!steps.length) return;
+    const pn={id:dn.id+'/'+f,type:'phase',f,d,side:d.side,kids:[]};
+    steps.forEach(s=>{
+      const sn={id:pn.id+'/'+s.n,type:'step',s,d,side:d.side,kids:[]};
+      sn.kids.push({id:sn.id+'/det',type:'det',s,d,side:d.side,kids:[]});
+      pn.kids.push(sn);
+    });
+    dn.count=(dn.count||0)+steps.length;
+    dn.kids.push(pn);
+  });
+  root.kids.push(dn);
+});
+const all=[];(function walk(n,p){n.parent=p;all.push(n);n.kids.forEach(k=>walk(k,n));})(root,null);
+const byId=Object.fromEntries(all.map(n=>[n.id,n]));
+
+let open=new Set(['root','d:com','d:com/cap','d:com/nc','d:com/crm']);
+try{const s=JSON.parse(localStorage.getItem('elite-open2')||'null'); if(Array.isArray(s)&&s.length) open=new Set(s);}catch(e){}
+const save=()=>{try{localStorage.setItem('elite-open2',JSON.stringify([...open]))}catch(e){}};
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function html(n){
+  const side=n.side||'', col=n.d?`--c:var(${n.d.c})`:'';
+  const tg=n.kids.length&&n.type!=='root'?`<span class="tg" aria-hidden="true">${open.has(n.id)?'−':'+'}</span>`:'';
+  const cls=`node n-${n.type} ${side}${open.has(n.id)?' open':''}`;
+  if(n.type==='root') return `<div class="${cls}" data-id="root"><small>ModaElite</small><b>Método ELITE</b><div class="ac"><span title="Estrutura">E</span><span title="Leitura de mercado">L</span><span title="Estratégia inteligente">I</span><span title="Tração de vendas">T</span><span title="Eficiência">E</span></div><div class="tx">Estrutura · Leitura · Inteligência · Tração · Eficiência</div></div>`;
+  if(n.type==='dept') return `<button class="${cls}" data-id="${n.id}" style="${col}" aria-expanded="${open.has(n.id)}"><b>${n.d.n}</b><span>${n.d.s}</span><em>${n.count} etapas</em>${tg}</button>`;
+  if(n.type==='phase'){const p=PH[n.f];return `<button class="${cls}" data-id="${n.id}" style="${col}" aria-expanded="${open.has(n.id)}"><span class="lt">${p.l}</span><div><strong>${p.n}</strong><span>${n.kids.length} ${n.kids.length>1?'etapas':'etapa'}</span></div>${tg}</button>`;}
+  if(n.type==='step'){const s=n.s, apoio=s.d!==n.d.id?`<span class="pill">apoio · lidera ${dpOf(s.d).n}</span>`:(s.w?`<span class="pill">com ${s.w.map(x=>dpOf(x).n).join(', ')}</span>`:'');
+    return `<button class="${cls}" data-id="${n.id}" style="${col}" aria-expanded="${open.has(n.id)}"><span class="k"><b>${String(s.n).padStart(2,'0')}</b>${esc(s.q)}</span><strong>${esc(s.t)}</strong>${apoio}${tg}</button>`;}
+  const s=n.s, quem=[dpOf(s.d).n].concat((s.w||[]).map(x=>dpOf(x).n)).join(' + ');
+  return `<div class="${cls}" data-id="${n.id}" style="${col}"><p>${esc(s.r)}</p><div><h4>O que fazer</h4><ul>${s.fazer.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Entregáveis</h4><ul class="ent">${s.ent.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><dl><dt>Quem</dt><dd>${quem}</dd><dt>Quando</dt><dd>${esc(s.q)}</dd>${s.sis?`<dt>No sistema</dt><dd>${s.sis}</dd>`:''}</dl></div>`;
+}
+
+const world=document.getElementById('world'), nodesEl=document.getElementById('nodes'), links=document.getElementById('links'), cv=document.getElementById('cv');
+const HG={root:70,dept:56,phase:46,step:40}, VG={root:26,dept:16,phase:12,step:10};
+let vis=[];
+
+function render(){
+  vis=[]; (function walk(n){vis.push(n); if(open.has(n.id)) n.kids.forEach(walk);})(root);
+  nodesEl.innerHTML=vis.map(html).join('');
+  const els={}; nodesEl.querySelectorAll('.node').forEach(e=>els[e.dataset.id]=e);
+  vis.forEach(n=>{const e=els[n.id]; n.el=e; n.w=e.offsetWidth; n.h=e.offsetHeight;});
+  const kidsOf=n=>open.has(n.id)?n.kids:[];
+  function sh(n){const k=kidsOf(n); if(!k.length) return n.sh=n.h; const g=VG[n.type]||10; const t=k.reduce((a,c)=>a+sh(c),0)+g*(k.length-1); return n.sh=Math.max(n.h,t);}
+  function place(n,x,top){ n.x=x; n.cy=top+n.sh/2; n.y=n.cy-n.h/2;
+    const k=kidsOf(n); if(!k.length) return; const g=VG[n.type]||10;
+    const t=k.reduce((a,c)=>a+c.sh,0)+g*(k.length-1); let y=n.cy-t/2;
+    k.forEach(c=>{const cx=n.side==='l'?n.x-HG[n.type]-c.w:n.x+n.w+HG[n.type]; place(c,cx,y); y+=c.sh+g;});
+  }
+  root.x=-root.w/2; root.y=-root.h/2; root.cy=0;
+  ['l','r'].forEach(side=>{
+    const ds=open.has('root')?root.kids.filter(d=>d.side===side):[];
+    ds.forEach(sh); const g=VG.root; const t=ds.reduce((a,c)=>a+c.sh,0)+g*(ds.length-1); let y=-t/2;
+    ds.forEach(d=>{const x=side==='l'?root.x-HG.root-d.w:root.x+root.w+HG.root; place(d,x,y); y+=d.sh+g;});
+  });
+  vis.forEach(n=>{const t=`translate(${n.x}px,${n.y}px)`; n.el.style.transform=t; n.el.style.setProperty('--t',t);});
+  let p='';
+  vis.forEach(n=>{ if(!n.parent||!open.has(n.parent.id)) return; const a=n.parent;
+    const l=n.side==='l', sx=a.type==='root'?(l?a.x:a.x+a.w):(l?a.x:a.x+a.w), sy=a.cy, tx=l?n.x+n.w:n.x, ty=n.cy, m=(tx-sx)*.5;
+    p+=`<path class="lk${a.type==='root'?' l1':''}" style="--c:var(${n.d.c})" d="M${sx},${sy} C${sx+m},${sy} ${tx-m},${ty} ${tx},${ty}"/>`;});
+  links.innerHTML=p;
+}
+
+/* Vista: posição e zoom */
+let tx=0,ty=0,k=1;
+function apply(anim){world.classList.toggle('anim',!!anim); world.style.transform=`translate(${tx}px,${ty}px) scale(${k})`; document.getElementById('zl').textContent=Math.round(k*100)+'%';}
+const clampK=v=>Math.min(1.6,Math.max(.3,v));
+function bbox(list){let a=1e9,b=1e9,c=-1e9,d=-1e9; list.forEach(n=>{a=Math.min(a,n.x);b=Math.min(b,n.y);c=Math.max(c,n.x+n.w);d=Math.max(d,n.y+n.h);}); return {x:a,y:b,w:c-a,h:d-b};}
+function fit(anim=true){const r=cv.getBoundingClientRect(), bb=bbox(vis), pad=50;
+  k=clampK(Math.min((r.width-pad*2)/bb.w,(r.height-pad*2-40)/bb.h,1.1));
+  tx=r.width/2-(bb.x+bb.w/2)*k; ty=(r.height-40)/2-(bb.y+bb.h/2)*k; apply(anim);}
+function showBranch(n){const sub=[];(function w(x){if(x.el&&vis.includes(x))sub.push(x); if(open.has(x.id)) x.kids.forEach(w);})(n);
+  const r=cv.getBoundingClientRect(), bb=bbox(sub), pad=40;
+  const need=Math.min((r.width-pad*2)/bb.w,(r.height-pad*2-40)/bb.h); if(need<k) k=clampK(Math.max(need,.55));
+  tx=r.width/2-(bb.x+bb.w/2)*k; ty=(r.height-40)/2-(bb.y+bb.h/2)*k; apply(true);}
+function zoomAt(f,mx,my){const nk=clampK(k*f); tx=mx-(mx-tx)*nk/k; ty=my-(my-ty)*nk/k; k=nk; apply(false);}
+function pan(dx,dy){tx+=dx;ty+=dy;apply(true);}
+
+/* Abrir e fechar */
+function toggle(id){const n=byId[id]; if(!n||!n.kids.length||n.type==='root') return;
+  if(open.has(id)){ (function c(x){open.delete(x.id);x.kids.forEach(c);})(n); open.add(id); open.delete(id); }
+  else open.add(id);
+  save(); render(); if(open.has(id)) showBranch(n);}
+nodesEl.addEventListener('click',e=>{ if(moved) return; const b=e.target.closest('button.node'); if(b) toggle(b.dataset.id);});
+
+/* Arrastar e pinça */
+const pts=new Map(); let moved=false, start=null, pinch=null;
+cv.addEventListener('pointerdown',e=>{ if(e.target.closest('.top,.legend,.hint')) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=false; start={x:e.clientX,y:e.clientY,tx,ty};
+  if(pts.size===2){const [a,b]=[...pts.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k};}});
+cv.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()], r=cv.getBoundingClientRect(); const f=(pinch.k*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d)/k; zoomAt(f,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top); moved=true; return;}
+  const dx=e.clientX-start.x, dy=e.clientY-start.y;
+  if(!moved&&Math.hypot(dx,dy)>5){moved=true; cv.setPointerCapture(e.pointerId); cv.classList.add('drag');}
+  if(moved){tx=start.tx+dx; ty=start.ty+dy; apply(false);} });
+const up=e=>{pts.delete(e.pointerId); if(pts.size<2) pinch=null; cv.classList.remove('drag'); if(pts.size===1){const p=[...pts.values()][0]; start={x:p.x,y:p.y,tx,ty};} setTimeout(()=>{ if(!pts.size) moved=false; },0);};
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault(); const r=cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+
+/* Botões e teclado */
+const S=180, cz=f=>{const r=cv.getBoundingClientRect(); world.classList.add('anim'); zoomAt(f,r.width/2,r.height/2); world.classList.add('anim');};
+document.getElementById('b-l').onclick=()=>pan(S,0);
+document.getElementById('b-r').onclick=()=>pan(-S,0);
+document.getElementById('b-u').onclick=()=>pan(0,S);
+document.getElementById('b-d').onclick=()=>pan(0,-S);
+document.getElementById('b-zi').onclick=()=>cz(1.2);
+document.getElementById('b-zo').onclick=()=>cz(1/1.2);
+document.getElementById('b-fit').onclick=()=>fit(true);
+document.getElementById('b-open').onclick=()=>{all.forEach(n=>{if(n.type==='root'||n.type==='dept'||n.type==='phase') open.add(n.id);}); save(); render(); fit(true);};
+document.getElementById('b-close').onclick=()=>{open=new Set(['root']); save(); render(); fit(true);};
+window.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('input,textarea')) return;
+  const m={ArrowLeft:[S,0],ArrowRight:[-S,0],ArrowUp:[0,S],ArrowDown:[0,-S]}[e.key];
+  if(m){e.preventDefault(); pan(...m);} else if(e.key==='+'||e.key==='=') cz(1.2); else if(e.key==='-') cz(1/1.2); else if(e.key==='0') fit(true);});
+
+/* Legenda: ir para departamento */
+const lg=document.getElementById('legend');
+lg.innerHTML=DP.map(d=>`<button data-d="${d.id}" style="--c:var(${d.c})"><i></i>${d.n}</button>`).join('');
+lg.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; const id='d:'+b.dataset.d; open.add('root'); open.add(id); save(); render(); showBranch(byId[id]);});
+
+render(); fit(false);
+window.addEventListener('resize',()=>fit(false));
+document.fonts&&document.fonts.ready.then(()=>{render(); fit(false);});
+</script>
+</body>
+</html>
