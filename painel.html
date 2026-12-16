@@ -626,6 +626,8 @@ html[data-perfil=g] #app.top,#app.top{grid-template-columns:minmax(0,1fr);grid-t
 .rbsum{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:16px}
 .rbmd{width:min(760px,95vw)}
 .rbempty{padding:28px 8px;text-align:center;color:var(--mu)}
+.rbpr2{display:grid;grid-template-columns:64px minmax(180px,2fr) minmax(120px,1fr) minmax(120px,1fr) 120px;gap:14px;align-items:center;padding:10px 4px;border-top:1px solid var(--bd);min-width:680px;font-size:14px}.rbpr2.rbth{border-top:0;font-size:12px;color:var(--mu);padding-bottom:4px}
+.rbth2{width:56px;height:70px;border-radius:8px;overflow:hidden;background:var(--sf2);border:1px solid var(--bd);display:grid;place-items:center;color:var(--mu)}.rbth2 img{width:100%;height:100%;object-fit:cover;display:block}
 .rbw .in:disabled{opacity:.75;cursor:not-allowed;background:var(--sf2)}
 @media(max-width:600px){.rb4{grid-template-columns:1fr}.rbcat{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 30px}.rbw .seg2{max-width:100%;overflow-x:auto}.rbw .seg2 button{flex:none}.rbpl{max-width:none;position:static}.rbpr{grid-template-columns:90px minmax(0,1fr) minmax(0,1fr) 50px}}
 </style>
@@ -2798,12 +2800,18 @@ async function rbSyncCards(){const c=RB.cli;if(!c||!SY.ready)return;const P=RB.d
  RB.d.syncErr=erros;if(RB.p&&!RB.p._dirty&&mud.includes(RB.p.id)){const id=RB.p.id;RB.p=null;rbProdAbre(id)}}
 const RBTM=()=>({linhas:[{medida:'Busto',valores:{}},{medida:'Cintura',valores:{}},{medida:'Comprimento',valores:{}}]});
 function rbTipos(){const s=new Set();(RB.d.regras||[]).forEach(r=>Object.keys(r.categorias||{}).forEach(t=>s.add(t)));(RB.d.prods||[]).forEach(p=>{if(p.tipo)s.add(p.tipo)});return [...s].sort()}
-function rbProds(){const q=RB.pq.toLowerCase(),ord=p=>{const a=rbCardDe(p);return a?(a.col==='subir'?0:1):2},P=(RB.d.prods||[]).filter(p=>(RB.parq||p.situacao!=='arquivado')&&(!q||(p.nome||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q))).sort((a,b)=>ord(a)-ord(b)),SN={rascunho:'rascunho',pronto:'pronto',arquivado:'arquivado'},er=RB.d.syncErr||[];
- return `<div class="rbpw"><aside class="rbpl"><input class="in" style="min-height:40px" placeholder="Buscar nome ou SKU" aria-label="Buscar produto" value="${esc(RB.pq)}" oninput="RB.pq=this.value;clearTimeout(RB.pqt);RB.pqt=setTimeout(()=>{render();const x=document.querySelector('.rbpl .in');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},250)">
-  <p class="mu sm" style="margin:10px 4px 0">Os produtos vêm dos cards de Anúncios deste cliente e se atualizam sozinhos.</p>${er.length?`<p class="sm" style="margin:6px 4px 0;color:var(--er)">Não consegui trazer: ${er.map(esc).join(', ')}</p>`:''}
-  <div class="lst">${P.length?P.map(p=>`<button class="it ${RB.p&&RB.p.id===p.id?'on':''}" onclick="rbProdAbre('${p.id}')"><b>${esc(p.nome||'Sem nome')}</b><span class="mu sm">${esc(p.sku||'sem SKU')} · ${(()=>{const a=rbCardDe(p);return a?esc(colNome(a.col)):/^an:/.test(p.origem_item_id||'')?'card removido':'sem card'})()} · ${SN[p.situacao]||p.situacao}</span></button>`).join(''):`<p class="mu sm" style="padding:10px 4px">${(RB.d.prods||[]).length?'Nada encontrado.':'Nenhum card em Anúncios para este cliente ainda. Quando o card for criado, o produto aparece aqui.'}</p>`}</div>
-  <label class="rbsw" style="margin:8px 4px 0;font-size:12.5px;color:var(--mu)"><input type="checkbox" ${RB.parq?'checked':''} onchange="RB.parq=this.checked;render()"> Mostrar arquivados</label></aside>
- <div class="rbpe">${RB.p?rbProdEd():`<div class="rbc rbempty">${RB.pl?'Carregando produto…':'Escolha um produto na lista.'}</div>`}</div></div>`}
+function rbProds(){const q=RB.pq.toLowerCase(),ord=p=>{const a=rbCardDe(p);return a?(a.col==='subir'?0:1):2},er=RB.d.syncErr||[],
+ P=(RB.d.prods||[]).filter(p=>p.situacao!=='arquivado'&&(!q||(p.nome||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q))).sort((a,b)=>ord(a)-ord(b));
+ const row=p=>{const a=rbCardDe(p),pp=a&&a.prod?(S.prods||[]).find(x=>x.id===a.prod):null;if(pp&&pp.envio)loadFotos(pp.envio);const F=a?fotosDe(a):[],im=F[0];
+  return `<div class="rbpr2"><span class="rbth2">${im?`<img src="${esc(im)}" alt="Foto de ${esc(p.nome||'produto')}" loading="lazy">`:`<span aria-hidden="true">${ic('img')}</span>`}</span>
+  <span style="min-width:0"><b style="font-weight:600;display:block">${esc(p.nome||'Sem nome')}</b><span class="mu sm">${a?esc(colNome(a.col)):'sem card'}</span></span>
+  <span class="mono">${p.sku?esc(p.sku):'<span class="mu" style="font-family:inherit">sem SKU</span>'}</span>
+  <span>${esc(a?a.loja:rbNome(RB.cli))}</span>
+  <span style="display:flex;justify-content:flex-end">${a?`<button class="btn sm2" onclick="rbVerCard(${a.id})">Ver mais</button>`:'<span class="mu sm">sem card</span>'}</span></div>`};
+ return `<div class="hd" style="align-items:center"><p class="mu sm" style="max-width:680px">Produtos dos cards de Anúncios deste cliente. Eles se atualizam sozinhos; para ver ou mudar os detalhes, clique em <b>Ver mais</b>.</p><input class="in" style="min-height:40px;max-width:280px" placeholder="Buscar nome ou SKU" aria-label="Buscar produto" value="${esc(RB.pq)}" oninput="RB.pq=this.value;clearTimeout(RB.pqt);RB.pqt=setTimeout(()=>{render();const x=document.querySelector('.rbw .hd .in');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},250)"></div>
+ ${er.length?`<div class="banner" style="margin-top:0">${ic('info')}<span>Não consegui trazer: ${er.map(esc).join(', ')}</span></div>`:''}
+ <div class="rbx">${P.length?`<div class="rbpr2 rbth"><span>Imagem</span><span>Produto</span><span>SKU</span><span>Loja</span><span></span></div>${P.map(row).join('')}`:`<p class="rbempty">${(RB.d.prods||[]).length?'Nada encontrado.':'Nenhum card em Anúncios para este cliente ainda. Quando o card for criado, o produto aparece aqui.'}</p>`}</div>`}
+function rbVerCard(id){if(!rbSair())return;S.tela='anuncios';S.aberto=null;save();render();abre(id)}
 async function rbProdNovo(){const n=$('#rbnpn').value.trim(),s=$('#rbnps').value.trim().toUpperCase(),t=$('#rbnpt').value.trim();if(!n||!s){$('#rbme').textContent='Preencha o nome e o SKU base.';return}
  const{data,error}=await sb.from('robo_produtos').insert({cliente_id:RB.cli,nome:n,sku:s,tipo:t||null,situacao:'rascunho',tabela_medidas:RBTM()}).select('id').single();if(error)return rbErr(error,'Já existe um produto com esse SKU neste cliente.');
  RB.m=null;await rbAtual(true);rbProdAbre(data.id)}
